@@ -10,7 +10,7 @@
  * Prices come from Trader Joe's price lists, December 2026 (clubtraderjoes.com and grocerydetective.com,
  * mostly a Los Angeles store). A ~ marks a guess for something not on those lists. Correct prices from
  * your receipts, and take the ~ off when you do.
- * Eggs, butter, cheese, meat, sauce, bread and short pasta are Costco packs (see COSTCO below), priced from
+ * Eggs, butter, cheese, meat, sauce, bread, tortillas, shrimp and short pasta are Costco packs (see COSTCO below), priced from
  * warehouserunner.com and other 2026 reports. Long pasta is the bronze-cut kind at about $3 a pound.
  */
 const RAW = `
@@ -61,7 +61,7 @@ pork-tenderloin|pork tenderloin|meat|lb|1.25|1 tenderloin|~8.49|#D08A7C|2||oz=0.
 whole-chicken|whole chicken|meat|each|1|1 chicken, about 4 lb|~11.99|#DFA06F|0||lb=0.2
 drumstick|chicken drumsticks|meat|lb|6|6 lb organic at $1.99 a lb|11.94|#D99B6C|2|drumsticks|each=0.27
 ground-beef|ground beef|meat|lb|6|6 lb at $5.99 a lb|35.94|#A33B34|2|lean ground beef|oz=0.0625
-ground-turkey|ground turkey|meat|lb|1|1 lb pack|4.99|#D9A08E|2||oz=0.0625
+ground-turkey|ground turkey|meat|lb|6.8|4 packs, 1.7 lb each|23.00|#D9A08E|2||oz=0.0625
 pork-shoulder|pork shoulder|meat|lb|4|4 lb roast|~13.49|#C9796B|2|pork butt|
 pork-chop|boneless pork chops|meat|lb|1.5|1.5 lb pack|~7.49|#D98F80|2|pork chops,pork chop|each=0.375
 italian-sausage|Italian sausage|meat|lb|1|1 lb pack|6.99|#B5523F|2|sausage|oz=0.0625,each=0.2
@@ -71,10 +71,10 @@ bacon|bacon|meat|slice|64|4 x 1 lb packs|~21.49|#C2553F|2||oz=1
 deli-turkey|sliced deli turkey|meat|oz|8|1 pack|5.99|#D9A08E|0||lb=16
 deli-ham|sliced deli ham|meat|oz|8|1 pack|4.99|#E58F8B|0||lb=16
 ham|ham steak|meat|oz|8|8 oz steak|~4.99|#E58F8B|1|ham|cup=5,lb=16
-beef-chuck|beef chuck|meat|lb|1|1 lb pack|~9.99|#8E2F2B|2|stew beef,stewing beef,chuck roast|oz=0.0625
+beef-chuck|beef chuck|meat|lb|3|3 lb roast at $7.95 a lb|~23.85|#8E2F2B|2|stew beef,stewing beef,chuck roast|oz=0.0625
 sirloin|sirloin steak|meat|lb|1|1 lb steak|~11.49|#8E2F2B|2|steak,flank steak|oz=0.0625
 tilapia|frozen tilapia fillets|meat|lb|2|2 lb bag|~12.49|#D7DEE0|2|tilapia,white fish,cod|each=0.25,oz=0.0625
-shrimp|frozen shrimp|meat|lb|1|1 lb bag|~9.99|#F4A08A|2|shrimp|oz=0.0625
+shrimp|frozen shrimp|meat|lb|2|2 lb bag, raw, tail off|14.16|#F4A08A|2|shrimp|oz=0.0625
 
 egg|eggs|dairy|each|24|2 dozen|~5.49|#F6C445|1|egg,large eggs|
 milk|milk|dairy|cup|8|half gallon|~2.99|#F2F2EC|0|whole milk|tbsp=0.0625
@@ -85,7 +85,7 @@ italian-cheese|shredded Italian cheese blend|dairy|oz|12|12 oz bag|4.29|#F2E6BE|
 tortellini|refrigerated tortellini|dairy|oz|10|10 oz pack|3.29|#EFD79A|2|tortellini|
 ricotta|ricotta|dairy|oz|16|16 oz tub|3.99|#FAF6EA|0|ricotta cheese|cup=8
 cottage-cheese|cottage cheese|dairy|oz|16|16 oz tub|2.99|#F8F5EC|0||cup=8
-mozzarella|mozzarella|dairy|oz|16|16 oz bag, shredded|4.49|#F4EEDD|1|mozzarella cheese|cup=4,lb=16
+mozzarella|mozzarella|dairy|oz|80|2 bags, 2.5 lb each, shredded|12.14|#F4EEDD|2|mozzarella cheese|cup=4,lb=16
 parmesan|parmesan|dairy|oz|16|1 lb Parmigiano Reggiano, shredded|17.99|#EBD595|1|parmesan cheese,pecorino romano,pecorino|cup=3,tbsp=0.2
 feta|feta|dairy|oz|6|6 oz tub|3.29|#F3F0E6|0|feta cheese|cup=5
 sour-cream|sour cream|dairy|cup|2|16 oz tub|2.49|#F5F1E8|0||tbsp=0.0625
@@ -95,7 +95,7 @@ cream|heavy cream|dairy|cup|2|16 oz carton|4.99|#F8EFDA|0|whipping cream|tbsp=0.
 tofu|extra-firm tofu|dairy|oz|14|14 oz block|~2.99|#F1E9D6|0|tofu,firm tofu|lb=16
 
 corn-tortilla|corn tortillas|bakery|each|12|10 oz pack|1.99|#EBCB74|1||
-flour-tortilla|flour tortillas|bakery|each|10|1 pack|2.29|#EFD9B0|1|tortillas|
+flour-tortilla|flour tortillas|bakery|each|40|2 packs of 20, 8 inch|5.93|#EFD9B0|2|tortillas|
 bread|sandwich bread|bakery|slice|34|2 loaves of Dave's Killer Bread|9.54|#D9A864|2|bread|each=1
 bun|burger buns|bakery|each|8|8 pack|2.99|#DDA45A|2|buns,hamburger buns|
 french-bread|French bread|bakery|loaf|1|1 baguette|1.99|#D9A864|2|baguette|each=1
@@ -231,6 +231,7 @@ hot-sauce|hot sauce|staple|tsp|0||0||1|sriracha|
 export const COSTCO = new Set([
   "egg", "butter", "parmesan", "cheddar", "marinara", "whole-tomato", "diced-tomato", "short-pasta", "bacon",
   "chicken-breast", "chicken-thigh", "drumstick", "bone-in-chicken-thigh", "ground-beef", "bread",
+  "mozzarella", "flour-tortilla", "shrimp", "beef-chuck", "ground-turkey",
 ]);
 
 /** Shapes that all come out of the same Costco box. */
