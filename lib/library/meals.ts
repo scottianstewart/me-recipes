@@ -556,4 +556,15 @@ chicken-thigh 1 (about 3, in bite-sized chunks); rice 0.5 (jasmine); garlic 3 (m
 - Brown the chicken in the neutral oil over medium-high heat for 5 to 6 minutes, turning once or twice.
 - Pour in the sauce and simmer, stirring often, until it's sticky and glossy and the chicken reaches 165°F, about 5 minutes.
 - Spoon over the rice and top with the green onions.
+
+# Shredded teriyaki beef | 15 | 210 | 8/4 | japanese, rice, sunday, freezer, yours
+A beef roast cooked low and slow in soy, honey and garlic, then shredded over rice. From the video you saved, which uses a slow cooker. The oven version is ours, and so is the roast size.
+@ none
+beef-chuck 3 (one roast, our amount); rice 2.5 (our amount); green-onion 4 (sliced, our amount); garlic 6 (minced, about 2 tbsp); soy 8; brown-sugar 2; honey 2; cornstarch 2; ginger-powder 0.5; veg-oil 1 (our amount); water 1
+- Heat the oven to 300°F. Sear the roast on all sides in the oil in a heavy pot with a lid.
+- Mix the water, soy sauce, brown sugar, honey, ginger and garlic. Pour it over the beef, cover, and cook in the oven for about 3 to 3 1/2 hours, until it pulls apart easily.
+- To use a slow cooker instead, whisk the cornstarch into the sauce at the start and cook on low for about 8 hours.
+- Lift out the beef and shred it. Start the rice.
+- For the oven version, mix the cornstarch with a little cold water, stir it into the sauce, and simmer on the stove for 2 minutes until thick.
+- Serve the beef over rice with the sauce and green onions. Add sesame seeds if you have them.
 `;

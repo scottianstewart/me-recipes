@@ -217,7 +217,7 @@ export function carriedInto(weekStart: string, plans: Record<string, WeekPlan>, 
 function protein(meal: Meal): string {
   const keys = meal.lines.map((l) => l.key ?? "");
   if (keys.some((k) => /chicken|drumstick/.test(k))) return "chicken";
-  if (keys.some((k) => /ground-beef|sirloin/.test(k))) return "beef";
+  if (keys.some((k) => /ground-beef|beef-chuck|sirloin/.test(k))) return "beef";
   if (keys.includes("ground-turkey")) return "turkey";
   if (keys.some((k) => /pork|ham|bacon/.test(k))) return "pork";
   if (keys.some((k) => /sausage|pepperoni/.test(k))) return "sausage";
