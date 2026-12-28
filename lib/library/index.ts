@@ -190,7 +190,7 @@ export function whyHidden(meal: Meal, never: string[], most: number): string | n
   const unwanted = neverIn(meal, never);
   if (unwanted) return `your never list includes ${unwanted}`;
   const n = ingredientCount(meal);
-  return !meal.custom && n > most ? `it has ${n} ingredients and your limit is ${most}` : null;
+  return !meal.custom && !meal.tags.includes("yours") && n > most ? `it has ${n} ingredients and your limit is ${most}` : null;
 }
 
 /* ---------- Pasted recipes: match free text to the catalog ---------- */

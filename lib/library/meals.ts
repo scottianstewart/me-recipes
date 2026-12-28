@@ -4,6 +4,7 @@
  * The plainest sandwiches have "@ none", because nobody needs a source for those.
  * Servings are ours: about 3 to 4 oz of dry pasta, 4 oz of meat or a cup of cooked rice for each adult.
  * Many sources count smaller plates than that.
+ * The "yours" tag marks one you asked for by name. Those can have any number of ingredients.
  * A note of "our amount" marks something the source left open. Format is explained in ./index.ts
  */
 export default `
@@ -545,4 +546,14 @@ flour-tortilla 4 (8 inch, our size); cheddar 4 (shredded); butter 1.33
 - Melt a little butter in a skillet over medium heat and lay in a tortilla.
 - Cover with cheese and top with another tortilla.
 - Cook until golden, flip with a little more butter, and cook until the cheese melts. Cut into wedges.
+
+# Sticky soy glazed chicken and rice | 10 | 20 | 2 | asian, rice, yours, quick
+Chicken thighs cooked in a sweet soy glaze until glossy, over jasmine rice. From the video you saved. The steps are ours, because the screenshot cut off before them.
+@ none
+chicken-thigh 1 (about 3, in bite-sized chunks); rice 0.5 (jasmine); garlic 3 (minced); green-onion 2 (sliced, our amount); oyster-sauce 1; soy 3; brown-sugar 1.67; honey 1; vinegar 1 (rice vinegar); sesame-oil 1; veg-oil 1 (our amount)
+- Start the rice with 1/2 cup plus 2 tbsp of water for every 1/2 cup of rice.
+- Stir the soy sauce, oyster sauce, garlic, brown sugar, honey, vinegar and sesame oil together.
+- Brown the chicken in the neutral oil over medium-high heat for 5 to 6 minutes, turning once or twice.
+- Pour in the sauce and simmer, stirring often, until it's sticky and glossy and the chicken reaches 165°F, about 5 minutes.
+- Spoon over the rice and top with the green onions.
 `;
