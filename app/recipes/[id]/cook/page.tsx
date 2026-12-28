@@ -1,21 +1,16 @@
-import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getRecipe } from "@/lib/recipes";
-import CookMode from "@/components/CookMode";
-
-export const dynamic = "force-dynamic";
+import { LIBRARY } from "@/lib/library";
+import CookPage from "@/components/CookPage";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { id } = await params;
-  const recipe = await getRecipe(id);
-  return { title: recipe ? `Cooking ${recipe.title}` : "Recipe not found" };
+  return { title: `Cooking ${LIBRARY.find((m) => m.id === id)?.title ?? "dinner"}` };
 }
 
-export default async function CookPage({ params }: Params) {
+export default async function Cook({ params }: Params) {
   const { id } = await params;
-  const recipe = await getRecipe(id);
-  if (!recipe) notFound();
-  return <CookMode recipe={recipe} />;
+  return <Suspense><CookPage id={id} /></Suspense>;
 }

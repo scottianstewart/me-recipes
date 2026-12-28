@@ -1,0 +1,302 @@
+"use client";
+
+import { useMemo, useSyncExternalStore } from "react";
+import { LIBRARY, applyEdit, toggleShortcut, whyHidden, type Edit, type Meal } from "@/lib/library";
+import { CATALOG } from "@/lib/library/catalog";
+import {
+  addDays, buildGroceries, carriedInto, currentWeek, fillLunches, generatePlan, repairLunches, swapsFor,
+  type Lunch, type Night, type Verdict, type WeekPlan, type Who,
+} from "@/lib/planner";
+
+/** Everything the app remembers. Lives in this browser until there's a database behind it. */
+interface State {
+  verdicts: Record<string, Verdict>;
+  plans: Record<string, WeekPlan>;
+  custom: Meal[];
+  /** Your versions of recipes, by id. */
+  edits: Record<string, Edit>;
+  /** Ingredients that keep a recipe out of everything. */
+  never: string[];
+  /** Longest ingredient list you'll put up with. */
+  most: number;
+  pastaMost: number;
+  cooked: { id: string; at: string; note: string }[];
+  /** One-time changes already made to this browser's plans, so undoing them sticks. */
+  placed: string[];
+}
+
+const KEY = "my-recipes:v1";
+const EMPTY: State = { verdicts: {}, plans: {}, custom: [], edits: {}, never: ["mushrooms", "scallops"], most: 8, pastaMost: 7, cooked: [], placed: [] };
+
+let state: State | null = null;
+const listeners = new Set<() => void>();
+
+/** When recipes leave the library, forget choices about them and any week that used them. */
+function dropMissing(s: State): State {
+  const known = new Set([...LIBRARY, ...s.custom].map((m) => m.id));
+  return {
+    ...s,
+    custom: s.custom.map((m) => ({ ...m, batch: m.batch ?? 1 })),
+    edits: Object.fromEntries(Object.entries(s.edits).filter(([id, e]) => known.has(id) && e.lines.every((l) => !l.key || CATALOG[l.key]))),
+    verdicts: Object.fromEntries(Object.entries(s.verdicts).filter(([id]) => known.has(id))),
+    plans: Object.fromEntries(Object.entries(s.plans).filter(([, p]) => p.nights.every((n) => n.meals.every((id) => known.has(id))))),
+  };
+}
+
+/** Dinners the food was already bought for. Each goes on its night once. */
+const ALREADY = [{ week: "2026-12-28", day: 0, meal: "japanese-beef-curry" }];
+
+function placeAlready(s: State): State {
+  if (!s.placed.includes("any-pasta")) s = { ...s, placed: [...s.placed, "any-pasta"], pastaMost: 7 };
+  for (const { week, day, meal } of ALREADY) {
+    const id = `${week}:${day}`;
+    const plan = s.plans[week];
+    if (!plan || s.placed.includes(id)) continue;
+    const nights = plan.nights.map((n, i) => (i === day ? { who: n.who === "out" ? "adults" as const : n.who, meals: [meal], have: true } : n));
+    s = { ...s, placed: [...s.placed, id], plans: { ...s.plans, [week]: { ...plan, nights } } };
+  }
+  return s;
+}
+
+/** Keeps every week from now on with lunches that still make sense. Past weeks stay as they were. */
+function addLunches(s: State): State {
+  const plans = { ...s.plans };
+  for (const week of Object.keys(plans).filter((w) => w >= currentWeek()).sort())
+    plans[week] = repairLunches(plans[week], inputsFor({ ...s, plans }, week));
+  return { ...s, plans };
+}
+
+function read(): State {
+  if (state) return state;
+  try {
+    state = addLunches(placeAlready(replaceNever(dropMissing({ ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) || "{}") }))));
+  } catch {
+    state = EMPTY;
+  }
+  return state!;
+}
+
+function update(change: (s: State) => Partial<State>) {
+  const now = read();
+  state = { ...now, ...change(now) };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    // Storage is full or blocked. The app still works until the tab closes.
+  }
+  listeners.forEach((l) => l());
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== KEY) return;
+    state = null;
+    l();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(l);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+const mealMap = (custom: Meal[], edits: State["edits"]) =>
+  new Map([...custom, ...LIBRARY].map((m) => [m.id, applyEdit(m, edits[m.id])]));
+
+const originalOf = (s: State, id: string) => [...s.custom, ...LIBRARY].find((m) => m.id === id);
+
+/** Dinners from the two weeks before, so they don't come straight back. */
+function recentTo(week: string, plans: State["plans"]) {
+  return new Set([1, 2].flatMap((n) => plans[addDays(week, -7 * n)]?.nights.flatMap((x) => x.meals) ?? []));
+}
+
+function inputsFor(s: State, week: string) {
+  const meals = mealMap(s.custom, s.edits);
+  const verdicts = Object.fromEntries(Object.entries(s.verdicts).filter(([id]) => meals.has(id) && !whyHidden(meals.get(id)!, s.never, s.most)));
+  const lastLunches = new Set((s.plans[addDays(week, -7)]?.lunches ?? []).flatMap((l) => (l && !l.left ? [l.meal] : [])));
+  return { meals, verdicts, carried: carriedInto(week, s.plans, meals), recent: recentTo(week, s.plans), lastLunches, pastaMost: s.pastaMost };
+}
+
+/** Swaps never-wanted dinners out of this week and any later ones. Past weeks stay as they were. */
+function replaceNever(s: State): State {
+  const plans = { ...s.plans };
+  for (const week of Object.keys(plans).filter((w) => w >= currentWeek())) {
+    const inputs = inputsFor({ ...s, plans }, week);
+    plans[week].nights.forEach((night, day) => {
+      if (night.have || !night.meals.some((id) => whyHidden(inputs.meals.get(id)!, s.never, s.most))) return;
+      const plan = plans[week];
+      const meals = swapsFor(plan, day, inputs, 1)[0]?.meals ?? [];
+      plans[week] = { ...plan, nights: plan.nights.map((n, i) => (i === day ? { ...n, meals } : n)) };
+    });
+  }
+  return { ...s, plans };
+}
+
+/** A Monday the kids went to their mom's. They're here every other week from there. */
+const ADULTS_WEEK = "2026-12-28";
+
+const dayNumber = (day: string) => {
+  const [y, m, d] = day.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / 86400000;
+};
+
+const kidsHere = (week: string) => Math.abs(Math.round((dayNumber(week) - dayNumber(ADULTS_WEEK)) / 7)) % 2 === 1;
+
+/** Follows the custody calendar, unless this week was already set by hand. */
+function whoFor(s: State, week: string): Who[] {
+  return s.plans[week]?.nights.map((n) => n.who) ?? Array(7).fill(kidsHere(week) ? "everyone" : "adults");
+}
+
+/** Changes who's eating on one night, keeping the dinner if it still suits them. */
+function withWho(s: State, plan: WeekPlan, day: number, who: Who): WeekPlan {
+  if (plan.nights[day].have && who !== "out") return { ...plan, nights: plan.nights.map((n, i) => (i === day ? { ...n, who } : n)) };
+  const nights: Night[] = plan.nights.map((n, i) => (i === day ? { who, meals: [] } : n));
+  const next = { ...plan, nights };
+  if (who === "out") return next;
+  const kept = plan.nights[day].meals;
+  const v = s.verdicts[kept[0]];
+  if (kept.length === 1 && (v === "everyone" || v === who)) nights[day].meals = kept;
+  else nights[day].meals = swapsFor(next, day, inputsFor(s, plan.weekStart), 1)[0]?.meals ?? [];
+  return next;
+}
+
+const savePlan = (s: State, plan: WeekPlan) => {
+  const next = plan.weekStart >= currentWeek() ? repairLunches(plan, inputsFor(s, plan.weekStart)) : plan;
+  return { plans: { ...s.plans, [plan.weekStart]: next } };
+};
+
+export const actions = {
+  setVerdict: (id: string, v: Verdict | null) =>
+    update((s) => {
+      const verdicts = { ...s.verdicts };
+      if (v) verdicts[id] = v;
+      else delete verdicts[id];
+      return { verdicts };
+    }),
+
+  setNever: (never: string[]) => update((s) => replaceNever({ ...s, never })),
+
+  setMost: (most: number) => update((s) => replaceNever({ ...s, most })),
+
+  setPastaMost: (pastaMost: number) => update(() => ({ pastaMost })),
+
+  saveEdit: (id: string, edit: Edit | null) =>
+    update((s) => {
+      const { [id]: _old, ...edits } = s.edits;
+      return replaceNever({ ...s, edits: edit ? { ...edits, [id]: edit } : edits });
+    }),
+
+  toggleShortcut: (id: string, shortcut: string) =>
+    update((s) => {
+      const original = originalOf(s, id);
+      if (!original) return {};
+      const next = toggleShortcut(original, s.edits[id], shortcut);
+      const { [id]: _old, ...edits } = s.edits;
+      return { edits: next ? { ...edits, [id]: next } : edits };
+    }),
+
+  addMeal: (meal: Meal) => update((s) => ({ custom: [meal, ...s.custom] })),
+
+  setPhoto: (id: string, imageUrl: string | null) =>
+    update((s) => ({ custom: s.custom.map((m) => (m.id === id ? { ...m, imageUrl } : m)) })),
+
+  removeMeal: (id: string) =>
+    update((s) => {
+      const { [id]: _gone, ...verdicts } = s.verdicts;
+      const plans = Object.fromEntries(
+        Object.entries(s.plans).map(([k, p]) => [k, { ...p, nights: p.nights.map((n) => ({ ...n, meals: n.meals.filter((m) => m !== id) })) }])
+      );
+      return { custom: s.custom.filter((m) => m.id !== id), verdicts, plans };
+    }),
+
+  planWeek: (week: string) =>
+    update((s) => {
+      const who = whoFor(s, week);
+      const keep = Object.fromEntries((s.plans[week]?.nights ?? []).flatMap((n, i) => (n.have ? [[i, n]] : [])));
+      const plan = generatePlan({ weekStart: week, who, keep, seed: Math.floor(Math.random() * 1e9), ...inputsFor(s, week) });
+      // Anything already in the cart stays ticked. Meat you buy by weight carries on from the week before.
+      const before = s.plans[week] ?? s.plans[addDays(week, -7)];
+      const next = { ...plan, checked: s.plans[week]?.checked ?? [], exact: before?.exact ?? [], lunchKids: before?.lunchKids };
+      const placed = placeAlready({ ...s, plans: { ...s.plans, [week]: next } });
+      return { ...placed, ...savePlan(placed, placed.plans[week]) };
+    }),
+
+  setWho: (week: string, day: number, who: Who) => update((s) => savePlan(s, withWho(s, s.plans[week], day, who))),
+
+  /** Every cooking night at once. Nights off stay off. */
+  setWeekWho: (week: string, who: Who) =>
+    update((s) => {
+      let plan = s.plans[week];
+      plan.nights.forEach((n, day) => {
+        if (n.who !== "out") plan = withWho(s, plan, day, who);
+      });
+      return savePlan(s, plan);
+    }),
+
+  setNight: (week: string, day: number, meals: string[]) =>
+    update((s) => {
+      const plan = s.plans[week];
+      return savePlan(s, { ...plan, nights: plan.nights.map((n, i) => (i === day ? { who: n.who, meals } : n)) });
+    }),
+
+  setLunch: (week: string, day: number, lunch: Lunch | null) =>
+    update((s) => {
+      const plan = s.plans[week];
+      return savePlan(s, { ...plan, lunches: plan.nights.map((_, d) => (d === day ? lunch : plan.lunches?.[d] ?? null)) });
+    }),
+
+  /** New lunches, same dinners. */
+  planLunches: (week: string) =>
+    update((s) => savePlan(s, fillLunches(s.plans[week], { ...inputsFor(s, week), shake: String(Math.random()) }))),
+
+  setLunchKids: (week: string, lunchKids: boolean) =>
+    update((s) => savePlan(s, fillLunches({ ...s.plans[week], lunchKids }, inputsFor(s, week)))),
+
+  /** Says whether the food for a night is already in the house. */
+  setHave: (week: string, day: number, have: boolean) =>
+    update((s) => {
+      const plan = s.plans[week];
+      return savePlan(s, { ...plan, nights: plan.nights.map((n, i) => (i === day ? { ...n, have } : n)) });
+    }),
+
+  toggleChecked: (week: string, key: string) =>
+    update((s) => {
+      const plan = s.plans[week];
+      const checked = plan.checked.includes(key) ? plan.checked.filter((k) => k !== key) : [...plan.checked, key];
+      return savePlan(s, { ...plan, checked });
+    }),
+
+  /** Buys one meat by weight at the counter this week, or goes back to packs. */
+  toggleExact: (week: string, key: string) =>
+    update((s) => {
+      const plan = s.plans[week];
+      const now = plan.exact ?? [];
+      return savePlan(s, { ...plan, exact: now.includes(key) ? now.filter((k) => k !== key) : [...now, key] });
+    }),
+
+  logCooked: (id: string, note: string) =>
+    update((s) => ({ cooked: [{ id, at: new Date().toISOString(), note: note.trim() }, ...s.cooked] })),
+};
+
+/** Null until the browser's saved state has loaded. */
+export function useStore() {
+  const s = useSyncExternalStore(subscribe, read, () => null);
+  const all = useMemo(() => mealMap(s?.custom ?? [], s?.edits ?? {}), [s?.custom, s?.edits]);
+  const never = s?.never;
+  const most = s?.most;
+  /** What you'll be offered. `all` also has the ones your never list hides. */
+  const meals = useMemo(() => new Map([...all].filter(([, m]) => !whyHidden(m, never ?? [], most ?? 99))), [all, never, most]);
+  return s ? { ...s, all, meals, original: (id: string) => originalOf(s, id) } : null;
+}
+
+export function useWeekPlan(week: string) {
+  const s = useStore();
+  return useMemo(() => {
+    if (!s) return null;
+    const plan = s.plans[week] ?? null;
+    const inputs = inputsFor(s, week);
+    return { ...inputs, plan, groceries: plan ? buildGroceries(plan, inputs.meals, inputs.carried) : null };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s?.plans, s?.verdicts, s?.custom, s?.edits, s?.never, s?.most, s?.pastaMost, week]);
+}

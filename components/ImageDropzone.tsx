@@ -82,14 +82,14 @@ export default function ImageDropzone({ value, onChange, compact }: ImageDropzon
             <div className="dz-overlay" onClick={(e) => e.stopPropagation()}>
               <button
                 type="button"
-                className="btn btn-sm"
+                className="btn"
                 onClick={() => inputRef.current?.click()}
               >
                 Change
               </button>
               <button
                 type="button"
-                className="btn btn-sm"
+                className="btn"
                 onClick={() => onChange(null)}
               >
                 Remove

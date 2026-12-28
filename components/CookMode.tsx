@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { Recipe } from "@/lib/types";
-import { completeCookAction } from "@/app/actions";
+import type { Ingredient } from "@/lib/types";
+import { actions } from "@/lib/store";
 import { ingredientsInStep, timersInStep, formatDuration, formatDurationWords } from "@/lib/cook";
 import {
   CloseIcon,
@@ -68,7 +68,13 @@ function chime() {
   }
 }
 
-export default function CookMode({ recipe }: { recipe: Recipe }) {
+interface CookModeProps {
+  recipe: { id: string; title: string; ingredients: Ingredient[]; steps: string[] };
+  people: number;
+  writtenFor: number;
+}
+
+export default function CookMode({ recipe, people, writtenFor }: CookModeProps) {
   const router = useRouter();
   const ingredients = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
   const steps = Array.isArray(recipe.steps) ? recipe.steps : [];
@@ -216,9 +222,9 @@ export default function CookMode({ recipe }: { recipe: Recipe }) {
   const activeTimers = timers;
 
   /* ---- finish ---- */
-  async function finish() {
+  function finish() {
     setSaving(true);
-    await completeCookAction(recipe.id, note);
+    actions.logCooked(recipe.id, note);
     router.push(`/recipes/${recipe.id}`);
   }
 
@@ -227,13 +233,13 @@ export default function CookMode({ recipe }: { recipe: Recipe }) {
   return (
     <div className="cook">
       <header className="cook-top">
-        <Link href={`/recipes/${recipe.id}`} className="btn btn-icon btn-ghost" aria-label="Leave cooking mode">
+        <Link href={`/recipes/${recipe.id}`} className="btn-round" aria-label="Leave cooking mode">
           <CloseIcon />
         </Link>
         <div className="cook-title">
           <span className="cook-recipe">{recipe.title}</span>
           <span className="cook-where">
-            {phase === 0 ? "Mise en place" : phase > total ? "All done" : `Step ${phase} of ${total}`}
+            {phase === 0 ? "Getting ready" : phase > total ? "All done" : `Step ${phase} of ${total}`}
           </span>
         </div>
         <div className="cook-progress" aria-hidden="true">
@@ -244,10 +250,10 @@ export default function CookMode({ recipe }: { recipe: Recipe }) {
       <main className="cook-body">
         {phase === 0 && (
           <section className="cook-pane">
-            <p className="cook-eyebrow">Before you start</p>
             <h1 className="cook-heading">Get everything out and prepped</h1>
             <p className="cook-lead">
-              Tap each one as it&apos;s ready on the counter. Measured, chopped, opened, whatever the recipe asks for.
+              For {people}. Tap each one as it&apos;s ready.
+              {people !== writtenFor && ` As written this feeds ${writtenFor}, so pan sizes and times may shift a little.`}
             </p>
             <ul className="mise-list">
               {ingredients.map((ing, i) => {
@@ -288,7 +294,6 @@ export default function CookMode({ recipe }: { recipe: Recipe }) {
 
         {phase >= 1 && phase <= total && (
           <section className="cook-pane" key={phase}>
-            <p className="cook-eyebrow">Step {phase}</p>
             <p className="cook-step">{stepText}</p>
 
             {stepIngredients.length > 0 && (
@@ -314,7 +319,7 @@ export default function CookMode({ recipe }: { recipe: Recipe }) {
                   return (
                     <button
                       key={t.seconds}
-                      className="btn btn-secondary"
+                      className="btn"
                       disabled={running}
                       onClick={() => startTimer(t.seconds, `Step ${phase}: ${formatDurationWords(t.seconds)}`)}
                     >
@@ -333,7 +338,7 @@ export default function CookMode({ recipe }: { recipe: Recipe }) {
             <div className="cook-done-mark"><FlameIcon size={32} /></div>
             <h1 className="cook-heading">That&apos;s dinner.</h1>
             <p className="cook-lead">
-              Marking it cooked logs it and takes it off this week. Leave yourself a note if anything&apos;s worth remembering.
+              Leave yourself a note if anything&apos;s worth remembering next time.
             </p>
             <textarea
               id="cook-note"
@@ -343,10 +348,10 @@ export default function CookMode({ recipe }: { recipe: Recipe }) {
               onChange={(e) => setNote(e.target.value)}
             />
             <div className="cook-done-actions">
-              <button className="btn btn-primary" onClick={finish} disabled={saving}>
+              <button className="btn btn-main" onClick={finish} disabled={saving}>
                 <CheckIcon size={16} /> {saving ? "Saving..." : "Mark as cooked"}
               </button>
-              <Link href={`/recipes/${recipe.id}`} className="btn btn-ghost">Not today</Link>
+              <Link href={`/recipes/${recipe.id}`} className="link">Not today</Link>
             </div>
           </section>
         )}
@@ -361,11 +366,11 @@ export default function CookMode({ recipe }: { recipe: Recipe }) {
                 <span className="timer-label">{t.label}</span>
               </div>
               {!t.done && (
-                <button className="btn btn-icon btn-ghost" onClick={() => toggleTimer(t.id)} aria-label={t.endsAt ? "Pause timer" : "Resume timer"}>
+                <button className="btn-round" onClick={() => toggleTimer(t.id)} aria-label={t.endsAt ? "Pause timer" : "Resume timer"}>
                   {t.endsAt ? <PauseIcon /> : <PlayIcon />}
                 </button>
               )}
-              <button className="btn btn-icon btn-ghost" onClick={() => dismissTimer(t.id)} aria-label="Dismiss timer">
+              <button className="btn-round" onClick={() => dismissTimer(t.id)} aria-label="Dismiss timer">
                 <CloseIcon size={16} />
               </button>
             </div>
@@ -375,10 +380,10 @@ export default function CookMode({ recipe }: { recipe: Recipe }) {
 
       {phase <= total && (
         <nav className="cook-nav">
-          <button className="btn btn-secondary cook-nav-btn" onClick={goPrev} disabled={phase === 0}>
+          <button className="btn cook-nav-btn" onClick={goPrev} disabled={phase === 0}>
             <ChevronLeftIcon /> Back
           </button>
-          <button className="btn btn-primary cook-nav-btn" onClick={goNext}>
+          <button className="btn btn-main cook-nav-btn" onClick={goNext}>
             {phase === 0 ? "Everything's out" : phase === total ? "Finished" : "Next step"}
             <ChevronRightIcon />
           </button>

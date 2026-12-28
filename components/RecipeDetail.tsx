@@ -1,248 +1,117 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import type { Recipe } from "@/lib/types";
-import { colorClass, totalTime } from "@/lib/ui";
-import { formatRelativeDate } from "@/lib/week";
-import { useWeek } from "@/lib/useWeek";
-import { useToast } from "@/lib/useToast";
-import { deleteRecipeAction, updateRecipeImageAction } from "@/app/actions";
-import { uploadImage } from "./ImageDropzone";
-import ShoppingPanel from "./ShoppingPanel";
-import {
-  ClockIcon,
-  PeopleIcon,
-  CameraIcon,
-  LinkIcon,
-  TrashIcon,
-  BasketIcon,
-  BackIcon,
-  FlameIcon,
-  CalendarPlusIcon,
-  CalendarCheckIcon,
-} from "./Icons";
+import { useRouter, useSearchParams } from "next/navigation";
+import { mealCost, needsGear, timeText, whyHidden } from "@/lib/library";
+import { storeCost, type Verdict } from "@/lib/planner";
+import { actions, useStore } from "@/lib/store";
+import Ingredients from "./Ingredients";
+import { Source } from "./Source";
+import { PeopleMark, VERDICT_LABEL } from "./People";
+import ImageDropzone from "./ImageDropzone";
 
-interface RecipeDetailProps {
-  recipe: Recipe;
-  queued: Recipe[];
-  checkedKeys: string[];
-}
+const CHOICES: Verdict[] = ["adults", "everyone", "kids", "skip"];
 
-export default function RecipeDetail({ recipe, queued, checkedKeys }: RecipeDetailProps) {
+export default function RecipeDetail({ id }: { id: string }) {
+  const s = useStore();
   const router = useRouter();
-  // The week hook needs to know about this recipe even if it isn't queued yet.
-  const known = useMemo(
-    () => (queued.some((r) => r.id === recipe.id) ? queued : [...queued, recipe]),
-    [queued, recipe]
-  );
-  const week = useWeek({ recipes: known, checkedKeys });
-  const { toast, show } = useToast();
-  const [showShopping, setShowShopping] = useState(false);
+  const asked = Number(useSearchParams().get("for"));
+  const [people, setPeople] = useState(asked >= 1 && asked <= 12 ? asked : 0);
   const [confirming, setConfirming] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState("");
-  const fileRef = useRef<HTMLInputElement>(null);
 
-  const ingredients = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
-  const steps = Array.isArray(recipe.steps) ? recipe.steps : [];
-  const tags = Array.isArray(recipe.tags) ? recipe.tags : [];
-  const time = totalTime(recipe.prep_time, recipe.cook_time);
-  const tone = colorClass(recipe.title);
-  const isQueued = week.queuedIds.has(recipe.id);
-
-  useEffect(() => {
-    document.body.style.overflow = showShopping ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [showShopping]);
-
-  async function toggleQueue() {
-    const q = await week.toggleQueue(recipe);
-    show(q ? "On for this week" : "Taken off this week");
+  if (!s) return <main className="page" />;
+  const meal = s.all.get(id);
+  if (!meal) {
+    return (
+      <main className="page">
+        <h1 className="title">That recipe isn&apos;t here</h1>
+        <p className="lead">It may have been added on another device or removed.</p>
+        <Link className="btn btn-main" href="/recipes">All recipes</Link>
+      </main>
+    );
   }
 
-  async function handlePhoto(file: File | undefined) {
-    if (!file) return;
-    setError("");
-    setUploading(true);
-    try {
-      const url = await uploadImage(file);
-      await updateRecipeImageAction(recipe.id, url);
-      router.refresh();
-      show("Photo saved");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed");
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function removePhoto() {
-    await updateRecipeImageAction(recipe.id, null);
-    router.refresh();
-    show("Photo removed");
-  }
-
-  async function handleDelete() {
-    setDeleting(true);
-    await deleteRecipeAction(recipe.id);
-    router.push("/");
-  }
+  const n = people || meal.serves;
+  const verdict = s.verdicts[id];
+  const hidden = whyHidden(meal, s.never, s.most);
+  const log = s.cooked.filter((c) => c.id === id);
 
   return (
-    <div className="app-shell">
-      <nav className="page-nav">
-        <Link href="/" className="back-link">
-          <BackIcon size={18} /> All recipes
-        </Link>
-        <button className="btn btn-secondary" onClick={() => setShowShopping(true)}>
-          <BasketIcon size={17} />
-          Shopping list
-          {week.remaining > 0 && <span className="count-bubble">{week.remaining}</span>}
-        </button>
-      </nav>
+    <main className="page recipe">
+      <header>
+        <h1 className="title">{meal.title}</h1>
+        <p className="lead">{meal.description}</p>
+        <Source meal={meal} link />
+        <p className="facts">
+          {meal.prep > 0 && <span>{timeText(meal.prep)} prep</span>}
+          {meal.cook > 0 && <span>{timeText(meal.cook)} cooking</span>}
+          {mealCost(meal) > 0 && <span>${Math.round(storeCost(meal, n))} to buy, uses ${Math.round(mealCost(meal, n))} of it</span>}
+          {log.length > 0 && <span>Cooked {log.length === 1 ? "once" : `${log.length} times`}</span>}
+        </p>
+        {hidden && (
+          <p className="notice">Hidden because {hidden}.{!needsGear(meal) && <> Use &quot;Change this recipe&quot; to fix that and it comes back.</>}</p>
+        )}
+        <div className="row">
+          <Link className="btn btn-main" href={`/recipes/${id}/cook?for=${n}`}>Start cooking</Link>
+          <div className="stepper" role="group" aria-label="People">
+            <button aria-label="One fewer" disabled={n <= 1} onClick={() => setPeople(n - 1)}>-</button>
+            <span><span className="num">{n}</span> {n === 1 ? "person" : "people"}</span>
+            <button aria-label="One more" disabled={n >= 12} onClick={() => setPeople(n + 1)}>+</button>
+          </div>
+        </div>
+      </header>
 
-      <article className="recipe-page">
-        <div className={`page-hero ${recipe.image_url ? "" : "no-photo"}`}>
-          {recipe.image_url ? (
-            <img src={recipe.image_url} alt={recipe.title} />
-          ) : (
-            <div className={`card-placeholder ${tone}`}>
-              <span>{recipe.title.trim().charAt(0).toUpperCase()}</span>
-            </div>
-          )}
-          <div className="detail-hero-actions">
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              style={{ display: "none" }}
-              onChange={(e) => handlePhoto(e.target.files?.[0])}
-            />
-            <button className="btn btn-sm" onClick={() => fileRef.current?.click()} disabled={uploading}>
-              <CameraIcon size={15} />
-              {uploading ? "Uploading..." : recipe.image_url ? "Change photo" : "Add a photo"}
+      {meal.imageUrl && <img className="dish-photo" src={meal.imageUrl} alt={meal.title} />}
+
+      <section className="recipe-things">
+        <h2>Ingredients</h2>
+        <Ingredients key={n} meal={meal} people={n} />
+      </section>
+
+      <section className="recipe-steps">
+        <h2>Preparation</h2>
+        {n !== meal.serves && (
+          <p className="notice">As written this feeds {meal.serves}. The ingredients are scaled for {n}, so {n < meal.serves ? "use a smaller pan and check it early" : "use a bigger pan and allow extra time"}.</p>
+        )}
+        <ol>{meal.steps.map((x, i) => <li key={i}>{x}</li>)}</ol>
+        {meal.source && <p className="quiet">These steps are a summary. <a href={meal.source.url} target="_blank" rel="noreferrer">Read the full recipe at {meal.source.name}</a>.</p>}
+        {log.some((c) => c.note) && (
+          <>
+            <h2>Your notes</h2>
+            <ul className="notes">
+              {log.filter((c) => c.note).map((c) => (
+                <li key={c.at}>{c.note} <small>{new Date(c.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small></li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        <h2>Who eats this</h2>
+        <div className="choices choices-inline" role="group" aria-label="Who eats this">
+          {CHOICES.map((v) => (
+            <button key={v} className="choice" aria-pressed={verdict === v} onClick={() => actions.setVerdict(id, verdict === v ? null : v)}>
+              {v !== "skip" && <PeopleMark who={v} />}
+              {VERDICT_LABEL[v]}
             </button>
-            {recipe.image_url && !uploading && (
-              <button className="btn btn-sm" onClick={removePhoto}>Remove</button>
-            )}
-          </div>
+          ))}
         </div>
 
-        <div className="detail-body">
-          <h1 className="detail-title">{recipe.title}</h1>
-          {recipe.description && <p className="detail-desc">{recipe.description}</p>}
-
-          <div className="detail-meta">
-            {recipe.prep_time && <span className="meta-pill"><ClockIcon /> {recipe.prep_time} prep</span>}
-            {recipe.cook_time && <span className="meta-pill"><ClockIcon /> {recipe.cook_time} cook</span>}
-            {time && recipe.prep_time && recipe.cook_time && <span className="meta-pill">{time} total</span>}
-            {recipe.servings && <span className="meta-pill"><PeopleIcon /> Serves {recipe.servings}</span>}
-            {tags.map((tag) => (
-              <span key={tag} className={`tag ${colorClass(tag)}`}>{tag}</span>
-            ))}
-          </div>
-
-          {recipe.times_cooked > 0 && (
-            <div className="history">
-              <p className="history-line">
-                Cooked {recipe.times_cooked} {recipe.times_cooked === 1 ? "time" : "times"}, last{" "}
-                {formatRelativeDate(recipe.last_cooked_at)}.
-              </p>
-              {recipe.last_note && (
-                <blockquote className="history-note">
-                  <span className="history-label">Your note last time</span>
-                  {recipe.last_note}
-                </blockquote>
-              )}
-            </div>
-          )}
-
-          {error && <p className="error-text">{error}</p>}
-
-          <div className="detail-actions">
+        {meal.sourceUrl && /^https?:/.test(meal.sourceUrl) && <p><a href={meal.sourceUrl} target="_blank" rel="noreferrer">Original recipe</a></p>}
+        {meal.custom && (
+          <div className="own">
+            <ImageDropzone value={meal.imageUrl ?? null} onChange={(url) => actions.setPhoto(id, url)} />
             {confirming ? (
-              <div className="confirm-row">
-                <span>Delete &ldquo;{recipe.title}&rdquo;? This can&apos;t be undone.</span>
-                <button className="btn btn-sm btn-primary" onClick={handleDelete} disabled={deleting}>
-                  {deleting ? "Deleting..." : "Yes, delete it"}
-                </button>
-                <button className="btn btn-sm btn-ghost" onClick={() => setConfirming(false)} disabled={deleting}>
-                  Keep it
-                </button>
-              </div>
+              <p className="row">
+                <button className="btn" onClick={() => { actions.removeMeal(id); router.push("/recipes"); }}>Delete it for good</button>
+                <button className="link" onClick={() => setConfirming(false)}>Keep it</button>
+              </p>
             ) : (
-              <>
-                <Link href={`/recipes/${recipe.id}/cook`} className="btn btn-primary">
-                  <FlameIcon size={16} /> Start cooking
-                </Link>
-                <button className={`btn ${isQueued ? "btn-green" : "btn-secondary"}`} onClick={toggleQueue}>
-                  {isQueued ? <CalendarCheckIcon size={16} /> : <CalendarPlusIcon size={16} />}
-                  {isQueued ? "On for this week" : "Add to this week"}
-                </button>
-                {recipe.source_url && (
-                  <a className="btn btn-ghost" href={recipe.source_url} target="_blank" rel="noopener noreferrer">
-                    <LinkIcon size={15} /> Source
-                  </a>
-                )}
-                <div className="spacer" />
-                <button className="btn btn-danger" onClick={() => setConfirming(true)}>
-                  <TrashIcon size={15} /> Delete
-                </button>
-              </>
+              <button className="link" onClick={() => setConfirming(true)}>Delete this recipe</button>
             )}
           </div>
-
-          <div className="detail-columns">
-            <section>
-              <h2 className="section-label">
-                Ingredients <span className="count">{ingredients.length}</span>
-              </h2>
-              <ul className="ingredients-list">
-                {ingredients.map((ing, i) => (
-                  <li key={i}>
-                    <span>
-                      {(ing.amount || ing.unit) && (
-                        <span className="ingredient-amount">
-                          {[ing.amount, ing.unit].filter(Boolean).join(" ")}{" "}
-                        </span>
-                      )}
-                      {ing.item}
-                      {ing.notes && <span className="ingredient-notes">, {ing.notes}</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section>
-              <h2 className="section-label">
-                Steps <span className="count">{steps.length}</span>
-              </h2>
-              <ol className="steps-list">
-                {steps.map((step, i) => (
-                  <li key={i}><span>{step}</span></li>
-                ))}
-              </ol>
-            </section>
-          </div>
-        </div>
-      </article>
-
-      {showShopping && (
-        <ShoppingPanel
-          items={week.shopping}
-          onToggleItem={week.toggleCheck}
-          onUncheckAll={week.uncheckAll}
-          onClose={() => setShowShopping(false)}
-        />
-      )}
-
-      {toast && <div className="toast" role="status">{toast}</div>}
-    </div>
+        )}
+      </section>
+    </main>
   );
 }

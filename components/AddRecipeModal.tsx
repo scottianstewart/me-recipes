@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { RecipeInput } from "@/lib/types";
-import { colorClass } from "@/lib/ui";
 import ImageDropzone from "./ImageDropzone";
-import { CloseIcon, SparkIcon, ClockIcon, PeopleIcon } from "./Icons";
+import { CloseIcon } from "./Icons";
 
 interface AddRecipeModalProps {
   onClose: () => void;
@@ -85,7 +84,7 @@ export default function AddRecipeModal({ onClose, onSave }: AddRecipeModalProps)
             <h2 id="add-title">{heading}</h2>
             {sub && <p>{sub}</p>}
           </div>
-          <button className="btn btn-icon btn-ghost" onClick={onClose} aria-label="Close">
+          <button className="btn-round" onClick={onClose} aria-label="Close">
             <CloseIcon />
           </button>
         </div>
@@ -100,7 +99,7 @@ export default function AddRecipeModal({ onClose, onSave }: AddRecipeModalProps)
                 placeholder={"Title, ingredients, steps. Messy is fine.\n\nIf there's a link in there, we'll keep it as the source."}
                 autoFocus
               />
-              <p className="hint">Claude tidies it into ingredients, steps and tags for you.</p>
+              <p className="hint">Claude sorts it into ingredients and steps, then it goes to the top of your pile to sort.</p>
               {error && <p className="error-text">{error}</p>}
             </>
           )}
@@ -108,7 +107,7 @@ export default function AddRecipeModal({ onClose, onSave }: AddRecipeModalProps)
           {(step === "parsing" || step === "saving") && (
             <div className="busy">
               <div className="spinner" />
-              {step === "parsing" ? "Sorting out the ingredients and steps..." : "Adding it to your book..."}
+              {step === "parsing" ? "Sorting out the ingredients and steps..." : "Saving your recipe..."}
             </div>
           )}
 
@@ -119,16 +118,13 @@ export default function AddRecipeModal({ onClose, onSave }: AddRecipeModalProps)
               <div className="preview">
                 <div>
                   <h3>{parsed.title}</h3>
-                  {parsed.description && <p className="card-desc" style={{ marginTop: "0.35rem" }}>{parsed.description}</p>}
+                  {parsed.description && <p className="lead">{parsed.description}</p>}
                 </div>
 
-                <div className="detail-meta" style={{ marginBottom: 0 }}>
-                  {parsed.prep_time && <span className="meta-pill"><ClockIcon /> {parsed.prep_time} prep</span>}
-                  {parsed.cook_time && <span className="meta-pill"><ClockIcon /> {parsed.cook_time} cook</span>}
-                  {parsed.servings && <span className="meta-pill"><PeopleIcon /> Serves {parsed.servings}</span>}
-                  {parsed.tags.map((tag) => (
-                    <span key={tag} className={`tag ${colorClass(tag)}`}>{tag}</span>
-                  ))}
+                <div className="facts">
+                  {parsed.prep_time && <span >{parsed.prep_time} prep</span>}
+                  {parsed.cook_time && <span >{parsed.cook_time} cook</span>}
+                  {parsed.servings && <span >Serves {parsed.servings}</span>}
                 </div>
 
                 <div className="detail-columns">
@@ -174,20 +170,19 @@ export default function AddRecipeModal({ onClose, onSave }: AddRecipeModalProps)
           <div className="sheet-footer">
             {step === "paste" ? (
               <>
-                <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
+                <button className="link" onClick={onClose}>Cancel</button>
                 <button
-                  className="btn btn-primary"
+                  className="btn btn-main"
                   disabled={text.trim().length < 10}
                   onClick={handleParse}
                 >
-                  <SparkIcon size={16} />
-                  Tidy it up
+                  Read this recipe
                 </button>
               </>
             ) : (
               <>
                 <button
-                  className="btn btn-ghost"
+                  className="link"
                   onClick={() => {
                     setStep("paste");
                     setParsed(null);
@@ -195,8 +190,8 @@ export default function AddRecipeModal({ onClose, onSave }: AddRecipeModalProps)
                 >
                   Back
                 </button>
-                <button className="btn btn-primary" onClick={handleSave}>
-                  Save to my book
+                <button className="btn btn-main" onClick={handleSave}>
+                  Save recipe
                 </button>
               </>
             )}
