@@ -1,9 +1,12 @@
+import { refuse } from "@/lib/server/session";
 import { put } from "@vercel/blob";
 
 const MAX_BYTES = 4 * 1024 * 1024; // 4 MB, under Vercel's request body limit
 const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic"];
 
 export async function POST(req: Request) {
+  const no = await refuse();
+  if (no) return no;
   const form = await req.formData();
   const file = form.get("file");
 

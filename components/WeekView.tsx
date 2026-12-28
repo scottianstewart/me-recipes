@@ -7,6 +7,7 @@ import {
   addDays, cookFor, currentWeek, DAYS_LONG, lunchPeople, lunchSwaps, money, sharedOn, swapsFor, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel, type Who,
 } from "@/lib/planner";
 import { actions, useStore, useWeekPlan } from "@/lib/store";
+import { useSync } from "@/lib/sync";
 import { Thumb } from "./Bands";
 import { PeopleMark, WHO_LABEL } from "./People";
 import { WeekPicker } from "./WeekPicker";
@@ -26,12 +27,14 @@ export default function WeekView() {
   const w = useWeekPlan(week);
   const keepers = s ? Object.entries(s.verdicts).filter(([id, v]) => v !== "skip" && s.meals.has(id)).length : 0;
   const isCurrent = week === currentWeek();
+  // Another device may have planned it already, so hear from the database first.
+  const heard = useSync() !== "checking";
   const missing = !!s && !w?.plan;
 
   // The current week plans itself once there's enough to choose from.
   useEffect(() => {
-    if (missing && isCurrent && keepers >= ENOUGH) actions.planWeek(week);
-  }, [missing, isCurrent, keepers, week]);
+    if (heard && missing && isCurrent && keepers >= ENOUGH) actions.planWeek(week);
+  }, [heard, missing, isCurrent, keepers, week]);
 
   const swaps = useMemo(
     () => (w?.plan && open !== null ? swapsFor(w.plan, open, w) : []),

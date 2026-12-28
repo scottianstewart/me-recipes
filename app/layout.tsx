@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/newsreader/standard.css";
 import "@fontsource-variable/libre-franklin/wght.css";
 import "./globals.css";
-import Nav from "@/components/Nav";
+import Gate from "@/components/Gate";
 
 export const metadata: Metadata = {
   title: { default: "My Recipes", template: "%s | My Recipes" },
@@ -15,8 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
-        <Nav />
-        {children}
+        <Gate>{children}</Gate>
       </body>
     </html>
   );

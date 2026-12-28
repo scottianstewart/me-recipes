@@ -53,3 +53,22 @@ model ShoppingCheck {
   @@id([recipeId, idx])
   @@map("shopping_checks")
 }
+
+// The meal planner's saved choices, as one document. Read and written in lib/server.
+model PlannerHousehold {
+  id          Int       @id
+  password    String?
+  state       Json      @default("{}")
+  version     Int       @default(0)
+  tries       Int       @default(0)
+  lockedUntil DateTime? @map("locked_until") @db.Timestamptz(3)
+
+  @@map("planner_household")
+}
+
+model PlannerSession {
+  tokenHash String   @id @map("token_hash")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@map("planner_sessions")
+}

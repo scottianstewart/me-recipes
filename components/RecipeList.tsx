@@ -10,6 +10,7 @@ import { Thumb } from "./Bands";
 import { PeopleMark, VERDICT_LABEL } from "./People";
 import AddRecipeModal from "./AddRecipeModal";
 import NeverList from "./NeverList";
+import Account from "./Account";
 
 type Filter = "all" | "unsorted" | "italian" | "rice-cooker" | "lunch" | Verdict;
 const FILTERS: { key: Filter; label: string }[] = [
@@ -87,6 +88,7 @@ export default function RecipeList() {
       )}
 
       <NeverList />
+      <Account />
 
       {adding && (
         <AddRecipeModal onClose={() => setAdding(false)} onSave={async (r) => actions.addMeal(mealFromInput(r))} />

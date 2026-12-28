@@ -8,8 +8,8 @@ import {
   type Lunch, type Night, type Verdict, type WeekPlan, type Who,
 } from "@/lib/planner";
 
-/** Everything the app remembers. Lives in this browser until there's a database behind it. */
-interface State {
+/** Everything the app remembers. Kept in this browser, and shared through the database by lib/sync.ts. */
+export interface State {
   verdicts: Record<string, Verdict>;
   plans: Record<string, WeekPlan>;
   custom: Meal[];
@@ -26,7 +26,7 @@ interface State {
 }
 
 const KEY = "my-recipes:v1";
-const EMPTY: State = { verdicts: {}, plans: {}, custom: [], edits: {}, never: ["mushrooms", "scallops"], most: 8, pastaMost: 7, cooked: [], placed: [] };
+export const EMPTY: State = { verdicts: {}, plans: {}, custom: [], edits: {}, never: ["mushrooms", "scallops"], most: 8, pastaMost: 7, cooked: [], placed: [] };
 
 let state: State | null = null;
 const listeners = new Set<() => void>();
@@ -66,25 +66,39 @@ function addLunches(s: State): State {
   return { ...s, plans };
 }
 
-function read(): State {
+const tidy = (saved: Partial<State>): State => addLunches(placeAlready(replaceNever(dropMissing({ ...EMPTY, ...saved }))));
+
+export function read(): State {
   if (state) return state;
   try {
-    state = addLunches(placeAlready(replaceNever(dropMissing({ ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) || "{}") }))));
+    state = tidy(JSON.parse(localStorage.getItem(KEY) || "{}"));
   } catch {
     state = EMPTY;
   }
   return state!;
 }
 
-function update(change: (s: State) => Partial<State>) {
-  const now = read();
-  state = { ...now, ...change(now) };
+function keep(next: State) {
+  state = next;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
     // Storage is full or blocked. The app still works until the tab closes.
   }
   listeners.forEach((l) => l());
+}
+
+/** Takes on what another device saved. */
+export const replace = (saved: Partial<State>) => keep(tidy(saved));
+
+/** Runs after a change made here, so it can be shared. */
+let afterEdit = () => {};
+export const onEdit = (f: () => void) => { afterEdit = f; };
+
+function update(change: (s: State) => Partial<State>) {
+  const now = read();
+  keep({ ...now, ...change(now) });
+  afterEdit();
 }
 
 function subscribe(l: () => void) {

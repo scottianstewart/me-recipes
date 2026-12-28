@@ -1,3 +1,4 @@
+import { refuse } from "@/lib/server/session";
 import { generateObject } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
@@ -22,6 +23,8 @@ const recipeSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const no = await refuse();
+  if (no) return no;
   try {
     const { text } = await req.json();
 
