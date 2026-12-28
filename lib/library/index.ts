@@ -283,7 +283,7 @@ export function formatQty(n: number): string {
   return `${whole || ""}${glyph}` || "⅛";
 }
 
-const PLURAL = new Set(["cup", "can", "clove", "bunch", "head", "rib", "stalk", "slice", "pack", "inch", "box", "jar"]);
+const PLURAL = new Set(["cup", "can", "clove", "bunch", "head", "rib", "stalk", "slice", "pack", "inch", "box", "jar", "link", "cake"]);
 
 export function amountText(key: string, qty: number): string {
   let { unit } = CATALOG[key];

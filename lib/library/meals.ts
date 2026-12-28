@@ -564,8 +564,8 @@ bread 4 (toasted); avocado 2; egg 4; butter 1; salt 0.25; pepper 0.25
 # Sausage, eggs and toast | 5 | 10 | 4 | breakfast, quick
 The weekend one.
 @ none
-breakfast-sausage 8; egg 6; bread 4 (toasted); butter 2; salt 0.25; pepper 0.25
-- Heat the sausage as the pack says, straight from frozen if you froze it.
+breakfast-sausage 8 (2 each); egg 6; bread 4 (toasted); butter 2; salt 0.25; pepper 0.25
+- Heat the sausage from frozen, as the box says.
 - Beat the eggs with the salt and pepper. Melt half the butter over medium-low heat and stir the eggs until no liquid is left.
 - Toast the bread and spread on the rest of the butter.
 
