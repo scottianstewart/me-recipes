@@ -601,6 +601,59 @@ chicken-thigh 1 (about 3, in bite-sized chunks); rice 0.5 (jasmine); garlic 3 (m
 - Pour in the sauce and simmer, stirring often, until it's sticky and glossy and the chicken reaches 165°F, about 5 minutes.
 - Spoon over the rice and top with the green onions.
 
+# Sunday pot roast | 25 | 250 | 8/4 | american, sunday, roast, freezer
+Chuck roast, potatoes and carrots in one pot, in a low oven all afternoon. The original also has celery, rosemary, a bay leaf and optional red wine.
+@ Spend With Pennies | https://www.spendwithpennies.com/perfect-pot-roast/ | 4.99 | 1898
+beef-chuck 4 (one roast); red-potato 1; carrot 4 (in 2-inch pieces); onion 1 (large, chopped); garlic 4 (chopped); broth 3; thyme 0.5; cornstarch 2; oil 1; salt 1; pepper 0.5
+- Heat the oven to 300°F. Season the roast and sear it in the oil in a Dutch oven, about 4 minutes a side.
+- Add the onion, garlic, thyme and broth. Bring to a simmer, cover, and put it in the oven for 2 hours.
+- Add the potatoes and carrots, cover, and give it about 2 more hours, until the beef pulls apart with a fork.
+- Mix the cornstarch with 2 tbsp of cold water, stir it into the juices, and simmer on the stove until it's gravy.
+
+# Mississippi pot roast | 15 | 490 | 8/4 | american, slow-cooker, sunday, roast, freezer
+Tangy, buttery beef that cooks itself all day. The mashed potatoes are our side.
+@ Spend With Pennies | https://www.spendwithpennies.com/mississippi-pot-roast/ | 4.97 | 288
+beef-chuck 4 (one roast); ranch-mix 1; au-jus 1; pepperoncini 6 (plus 1/2 cup of the juice); butter 4 (sliced); potato 4 (for mashing, our side)
+- Brown the roast in a hot skillet, about 5 minutes a side, and move it to the slow cooker.
+- Pour in the pepperoncini juice and sprinkle on both packets. Put the peppers and butter on top.
+- Cook on low for 8 to 10 hours, until it falls apart. Shred it into the juices.
+- Boil and mash the potatoes near the end, and serve the beef over them.
+
+# Slow cooker pork carnitas | 15 | 600 | 10/4 | mexican, slow-cooker, sunday, roast, freezer
+Pork shoulder with orange, garlic and cumin, crisped in a pan at the end. The tortillas are our side.
+@ RecipeTin Eats | https://www.recipetineats.com/pork-carnitas-mexican-slow-cooker-pulled-pork/ | 4.96 | 1151
+pork-shoulder 4 (boneless); orange 2 (3/4 cup of juice); onion 1 (chopped); jalapeno 1 (seeded, chopped); garlic 4 (minced); oregano 3; cumin 2; flour-tortilla 20 (our side); oil 2; salt 2.5; pepper 1
+- Rub the pork with half the oil, the oregano, cumin, salt and pepper. Put it in the slow cooker fat side up.
+- Add the onion, jalapeño, garlic and orange juice. Cook on low for 10 hours, or high for 7, until it shreds easily.
+- Shred the pork. Crisp it in the rest of the oil in a hot skillet, spooning over some of the juices. Serve in warm tortillas.
+
+# Slow cooker pork ragu | 10 | 320 | 8/4 | italian, pasta, slow-cooker, sunday, freezer
+Pork shoulder that melts into tomato sauce, over pasta. The original also has celery and fennel seeds. The pasta amount is ours.
+@ Lakeshore Lady | https://www.lakeshorelady.com/slow-cooker-pork-ragu-recipe/ | 4.4 | 62
+pork-shoulder 2.75 (boneless); crushed-tomato 1; wine 0.75 (dry red); onion 1 (chopped); carrot 4 (chopped); garlic 3 (minced); rigatoni 26 (our amount); parmesan 3 (to serve, our amount); oil 2; salt 1.5; pepper 0.5
+- Season the pork and brown it in the oil, about 4 minutes a side. Move it to the slow cooker.
+- Add the onion, carrots, garlic, wine and tomatoes. Cook on low for 6 to 7 hours, or high for 4 to 5.
+- Shred the pork, take out any big bits of fat, and stir it back into the sauce.
+- Boil the rigatoni, toss it with the ragu, and serve with parmesan.
+
+# Slow roasted chicken with potatoes | 60 | 165 | 4/4 | american, sunday, roast
+A whole chicken in a low oven, with potatoes and garlic soaking up the juices. Most of the prep is the chicken coming to room temperature.
+@ Female Foodie | https://www.femalefoodie.com/recipes/slow-roasted-chicken/ | 4.84 | 12
+whole-chicken 1 (about 4 lb); red-potato 1 (petite); garlic 10 (1 head, halved); thyme 1 (dried, in place of fresh herbs); oil 3; salt 2; pepper 0.5
+- Pat the chicken dry, salt it well inside and out, and leave it out for an hour. Heat the oven to 325°F.
+- Toss the potatoes in a third of the oil and put them around the chicken in a skillet with the garlic, cut sides down. Rub the chicken with the rest of the oil, the thyme and pepper.
+- Roast for 2.5 to 3 hours, spooning the juices over now and then in the second half, until golden and 165°F in the thickest part.
+- Let it rest 10 to 15 minutes before carving.
+
+# Slow cooker lemon garlic chicken | 10 | 300 | 6/6 | american, slow-cooker, sunday, roast
+A whole chicken with lemon and herbs, browned at the end, with a quick lemon sauce. The potatoes are our side.
+@ RecipeTin Eats | https://www.recipetineats.com/slow-cooker-lemon-garlic-roast-chicken/ | 4.95 | 92
+whole-chicken 1 (about 4 lb); lemon 1 (large, zest and juice); garlic 3 (minced); thyme 1; oregano 0.5; dried-parsley 0.5; cornstarch 1; red-potato 1.5 (our side); oil 2.5; salt 0.75; pepper 0.5
+- Mix the lemon zest and juice, garlic, herbs, oil, salt and pepper. Rub most of it under the chicken's skin and the rest on top. Put the squeezed lemon inside.
+- Set it on a rack in the slow cooker and cook on low for 5 hours, until it's 165°F in the thickest part.
+- Brown it in a 450°F oven for 10 minutes. Roast or boil the potatoes meanwhile.
+- Simmer the juices with the cornstarch, mixed with a spoonful of water, for about 3 minutes until thick.
+
 # Slow cooker teriyaki beef | 15 | 480 | 8/4 | japanese, rice, slow-cooker, sunday, freezer, yours
 A beef roast cooked all day in soy, honey and garlic, then shredded over rice. From the video you saved. It doesn't give a roast size, so that's ours.
 @ none

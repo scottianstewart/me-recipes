@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { searchMeals, timeText, totalMinutes, type Meal } from "@/lib/library";
 import {
-  addDays, breakfastFor, breakfastSwaps, cookFor, currentWeek, DAYS_LONG, homePeople, HOUSEHOLD, kidLunch, kidLunchSwaps, isLocked, kidsNeedLunch, lunchPeople, lunchSwaps, money, pickDeltas, sharedOn, swapsFor, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel,
+  addDays, breakfastFor, breakfastSwaps, cookFor, currentWeek, DAYS_LONG, homePeople, HOUSEHOLD, kidLunch, kidLunchSwaps, isLocked, isSlow, kidsNeedLunch, lunchPeople, lunchSwaps, money, pickDeltas, sharedOn, swapsFor, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel,
   type Lunch, type Slot, type WeekPlan, type Who,
 } from "@/lib/planner";
 import { actions, useStore, useWeekPlan, type Swapped } from "@/lib/store";
@@ -21,6 +21,13 @@ const list = (names: string[]) =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
 const cap = (text: string) => text[0].toUpperCase() + text.slice(1);
+
+/** When to start a long cook for dinner at 6, to the half hour before. */
+const startBy = (mins: number) => {
+  const t = Math.floor((18 * 60 - mins) / 30) * 30;
+  const h = Math.floor(t / 60);
+  return `${h % 12 || 12}${t % 60 ? `:${t % 60}` : ""} ${h < 12 ? "am" : "pm"}`;
+};
 
 const change = (n: number) => (Math.abs(n) < 0.005 ? "Same" : `${n > 0 ? "+" : "-"}${money(Math.abs(n))}`);
 
@@ -320,6 +327,7 @@ export default function WeekView() {
                           <small>
                             {night.meals.length > 1 && (i === 0 ? "For the adults, " : "For the kids, ")}
                             {timeText(totalMinutes(m))}
+                            {isSlow(m) && `, start by ${startBy(totalMinutes(m))} to eat at 6`}
                             {(i === 0 && plan.lunches?.[day + 1]?.left) ? `, cook for ${cookFor(plan, day, i, m)} to cover lunch` : ""}
                           </small>
                         </span>

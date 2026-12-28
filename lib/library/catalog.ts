@@ -139,6 +139,9 @@ green-chile|diced green chiles|cans|can|1|4 oz can|~1.49|#86A64A|2|green chiles|
 olive|black or kalamata olives|cans|cup|1|1 jar|~2.49|#443248|1|olives,kalamata olives|
 jam|jam|cans|cup|4.25|2 jars, 24 oz each, strawberry|8.69|#7A2342|1|jelly,strawberry jam,grape jelly|tbsp=0.0625
 peanut-butter|peanut butter|cans|cup|1.75|16 oz jar|2.49|#C68A45|1||tbsp=0.0625
+ranch-mix|ranch seasoning mix|cans|packet|1|1 packet|~1.49|#C9CDA0|2|ranch seasoning,ranch dressing mix|
+au-jus|au jus gravy mix|cans|packet|1|1 packet|~1.49|#7A4B2A|2|brown gravy mix|
+pepperoncini|pepperoncini|cans|each|20|16 oz jar|~3.49|#B9BE4A|1|pepperoncini peppers|
 pesto|pesto|cans|tbsp|16|8 oz tub|3.99|#6E8F2F|1||cup=16
 bbq-sauce|barbecue sauce|cans|cup|1.75|18 oz bottle|2.99|#7C2B1B|1|bbq sauce|tbsp=0.0625
 curry-paste|red curry paste|cans|tbsp|8|4 oz jar|~4.49|#C4401F|1||

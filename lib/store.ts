@@ -4,8 +4,8 @@ import { useMemo, useSyncExternalStore } from "react";
 import { LIBRARY, applyEdit, toggleShortcut, whyHidden, type Edit, type Meal } from "@/lib/library";
 import { CATALOG } from "@/lib/library/catalog";
 import {
-  addDays, buildGroceries, carriedInto, currentWeek, DAYS, daysGone, fillLunches, generatePlan, isLocked, keptNights, movedMeals,
-  openLunches, repairLunches, settleWeek, swapsFor, withMeal,
+  addDays, buildGroceries, carriedInto, currentWeek, DAYS, daysGone, fillLunches, generatePlan, isLocked, isSlow, keptNights, movedMeals,
+  openLunches, repairLunches, settleWeek, SUNDAY, swapsFor, withMeal,
   type Lunch, type Night, type Slot, type Verdict, type WeekPlan, type Who,
 } from "@/lib/planner";
 
@@ -59,6 +59,21 @@ function placeAlready(s: State): State {
   return s;
 }
 
+/** Once, gives the Sundays already planned something slow. */
+function slowSundays(s: State): State {
+  if (s.placed.includes("slow-sundays") || !Object.keys(s.plans).length) return s;
+  const plans = { ...s.plans };
+  for (const week of Object.keys(plans).filter((w) => w >= currentWeek()).sort()) {
+    const plan = plans[week];
+    const night = plan.nights[SUNDAY];
+    const inputs = inputsFor({ ...s, plans }, week);
+    if (night.have || night.who === "out" || isLocked(plan, "dinner", SUNDAY) || isSlow(inputs.meals.get(night.meals[0]))) continue;
+    const pick = swapsFor(plan, SUNDAY, inputs, 1)[0];
+    if (pick) plans[week] = withMeal(plan, "dinner", SUNDAY, pick.meals);
+  }
+  return { ...s, plans, placed: [...s.placed, "slow-sundays"] };
+}
+
 /** Keeps every week from now on with lunches that still make sense. Past weeks stay as they were. */
 function addLunches(s: State): State {
   const plans = { ...s.plans };
@@ -67,7 +82,7 @@ function addLunches(s: State): State {
   return { ...s, plans };
 }
 
-const tidy = (saved: Partial<State>): State => addLunches(placeAlready(replaceNever(dropMissing({ ...EMPTY, ...saved }))));
+const tidy = (saved: Partial<State>): State => addLunches(slowSundays(placeAlready(replaceNever(dropMissing({ ...EMPTY, ...saved })))));
 
 export function read(): State {
   if (state) return state;
@@ -121,14 +136,23 @@ const mealMap = (custom: Meal[], edits: State["edits"]) =>
 
 const originalOf = (s: State, id: string) => [...s.custom, ...LIBRARY].find((m) => m.id === id);
 
-/** Dinners from the two weeks before, so they don't come straight back. */
+/** Dinners from the two weeks before, and Sundays from the six before, so they don't come straight back. */
 function recentTo(week: string, plans: State["plans"]) {
-  return new Set([1, 2].flatMap((n) => plans[addDays(week, -7 * n)]?.nights.flatMap((x) => x.meals) ?? []));
+  return new Set([1, 2, 3, 4, 5, 6].flatMap((n) => {
+    const nights = plans[addDays(week, -7 * n)]?.nights ?? [];
+    return (n > 2 ? nights.slice(SUNDAY) : nights).flatMap((x) => x.meals);
+  }));
 }
 
 function inputsFor(s: State, week: string) {
   const meals = mealMap(s.custom, s.edits);
-  const verdicts = Object.fromEntries(Object.entries(s.verdicts).filter(([id]) => meals.has(id) && !whyHidden(meals.get(id)!, s.never, s.most)));
+  const verdicts = Object.fromEntries(
+    [...meals.values()].flatMap((m) => {
+      // Hidden ones count as a no, so they aren't mistaken for ones nobody has sorted yet.
+      const v = whyHidden(m, s.never, s.most) ? ("skip" as const) : s.verdicts[m.id];
+      return v ? [[m.id, v]] : [];
+    })
+  );
   const lastLunches = new Set((s.plans[addDays(week, -7)]?.lunches ?? []).flatMap((l) => (l && !l.left ? [l.meal] : [])));
   return { meals, verdicts, carried: carriedInto(week, s.plans, meals, verdicts), recent: recentTo(week, s.plans), lastLunches, pastaMost: s.pastaMost };
 }
@@ -184,7 +208,7 @@ function withWho(s: State, plan: WeekPlan, day: number, who: Who): WeekPlan {
   if (who === "out") return next;
   const kept = plan.nights[day].meals;
   const v = s.verdicts[kept[0]];
-  if (kept.length === 1 && (v === "everyone" || v === who)) nights[day].meals = kept;
+  if (kept.length === 1 && (v === "everyone" || v === who || (!v && day === SUNDAY && isSlow(mealMap(s.custom, s.edits).get(kept[0]))))) nights[day].meals = kept;
   else nights[day].meals = swapsFor(next, day, inputsFor(s, plan.weekStart), 1)[0]?.meals ?? [];
   return next;
 }

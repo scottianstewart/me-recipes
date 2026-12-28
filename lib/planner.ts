@@ -375,11 +375,25 @@ interface PlanInput {
   bought?: Amounts;
 }
 
+export const SUNDAY = 6;
+
+/** A Sunday kind of dinner, that sits in the oven or slow cooker for hours. Your own long ones count too. */
+export const isSlow = (m?: Meal) => !!m && m.cook >= 150 && (m.tags.includes("sunday") || !!m.custom) && !notDinner(m);
+
 /** Every dish, or pair of dishes, that could go on a night for these people. */
-function choicesFor(who: Who, meals: Map<string, Meal>, verdicts: Verdicts): string[][] {
+function choicesFor(who: Who, meals: Map<string, Meal>, verdicts: Verdicts, day: number, recent: Set<string>): string[][] {
   if (who === "out") return [[]];
+  // Sundays are for roasts and slow cookers. They're offered before they're sorted, and take turns.
+  if (day === SUNDAY) {
+    const slow = [...meals.values()].filter((m) => isSlow(m) && (!verdicts[m.id] || eligible(who, verdicts[m.id]))).map((m) => m.id);
+    const fresh = slow.filter((id) => !recent.has(id));
+    if (slow.length) return (fresh.length ? fresh : slow).map((id) => [id]);
+  }
   const pick = (w: Who) => [...meals.keys()].filter((id) => eligible(w, verdicts[id]) && !notDinner(meals.get(id)));
   const together = pick(who).map((id) => [id]);
+  // The slow ones are saved for Sunday while there's plenty else.
+  const quick = together.filter(([id]) => !isSlow(meals.get(id)));
+  if (quick.length >= 14) return quick;
   if (who !== "everyone") return together;
   // Adults and kids can each have their own, but only once the shared meals run short.
   if (together.length >= 7) return together;
@@ -393,7 +407,7 @@ export function generatePlan(input: PlanInput): WeekPlan {
   const random = rng(seed);
   const now = new Set(start?.flatMap((n) => n.meals));
   const taste = new Map([...meals.keys()].map((id) => [id, start ? (now.has(id) ? 0 : 1) : random() * 4]));
-  const choices = who.map((w) => choicesFor(w, meals, verdicts));
+  const choices = who.map((w, day) => choicesFor(w, meals, verdicts, day, recent));
   const blank = (): Night[] => who.map((w, i) => keep[i] ?? { who: w, meals: [] });
   let best = blank();
   let bestScore = Infinity;
@@ -449,7 +463,7 @@ export function swapsFor(plan: WeekPlan, day: number, input: Omit<PlanInput, "wh
   const { meals, verdicts, carried, recent, pastaMost } = input;
   const total = buildGroceries(plan, meals, carried, verdicts).total;
   const used = new Set(plan.nights.flatMap((n) => n.meals));
-  return choicesFor(plan.nights[day].who, meals, verdicts)
+  return choicesFor(plan.nights[day].who, meals, verdicts, day, recent)
     .filter((o) => o.length && !o.some((id) => used.has(id)))
     .map((option) => {
       const nights = plan.nights.map((n, i) => (i === day ? { who: n.who, meals: option } : n));
@@ -496,6 +510,7 @@ export function useUps(
     const verdict = verdicts[meal.id];
     let best: (UseUp & { rank: number }) | null = null;
     plan.nights.forEach((night, day) => {
+      if (day === SUNDAY && isSlow(meals.get(night.meals[0])) && !isSlow(meal)) return;
       if (day < firstDay || !night.meals.length || night.have || isLocked(plan, "dinner", day)) return;
       if (verdict ? !eligible(night.who, verdict) : night.who === "out") return;
       // Moving the only dinner that needed the package saves nothing.
