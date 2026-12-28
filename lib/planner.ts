@@ -466,8 +466,8 @@ export function sharedOn(g: Groceries, day: number): string[] {
 
 /* ---------- Lunch ---------- */
 
-/** Fish and folded tortillas don't make good leftovers. */
-const reheats = (m?: Meal) => !!m && !m.tags.includes("seafood") && !/quesadilla|burrito/i.test(m.title);
+/** Fish, noodle soup and folded tortillas don't make good leftovers. */
+const reheats = (m?: Meal) => !!m && !m.tags.includes("seafood") && !/quesadilla|burrito|ramen/i.test(m.title);
 
 const canUseLeftovers = (plan: WeekPlan, day: number, meals: Map<string, Meal>) =>
   day > 0 && reheats(meals.get(plan.nights[day - 1].meals[0]));

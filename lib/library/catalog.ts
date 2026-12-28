@@ -112,6 +112,7 @@ diced-tomato|diced tomatoes|cans|can|8|8 x 14.5 oz cans, organic|6.97|#D94B36|2|
 whole-tomato|whole peeled tomatoes|cans|can|6|3 x 28 oz San Marzano|~12.99|#D2432F|2|whole tomatoes,san marzano tomatoes|
 rotel|diced tomatoes with green chiles|cans|can|1|14.5 oz can|1.99|#D9583A|2|rotel|
 pizza-sauce|pizza sauce|cans|jar|1|1 jar|1.99|#C23B28|2||
+miso|white miso paste|cans|tbsp|8.5|5.3 oz tub|2.99|#D8B36A|1|miso,miso paste|cup=16
 oyster-sauce|oyster sauce|cans|tbsp|17|9 oz bottle|~3.99|#3E2A20|1||cup=16
 teriyaki|teriyaki sauce|cans|cup|2.3|21 oz bottle of Soyaki|3.99|#4A2A1C|1||tbsp=0.0625
 pickled-jalapeno|pickled jalapeños|cans|cup|1.5|12 oz jar|~2.49|#8FA04A|1|pickled jalapenos|

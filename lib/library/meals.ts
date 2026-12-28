@@ -575,4 +575,14 @@ pork-chop 0.75 (boneless, sliced thin, our amount); rice 0.67 (our amount); ging
 - Stir the soy sauce, mirin, sake, sugar, ginger and garlic together.
 - Cook the pork in the oil over medium-high heat for 3 to 4 minutes, until it's browned and reaches 145°F.
 - Turn the heat to low, add the sauce, and leave it for 2 to 3 minutes, turning the pork to coat. Serve over the rice.
+
+# Easy miso ramen | 5 | 10 | 1 | japanese, noodles, yours, also-lunch, quick
+A quick miso broth mixed right in the bowl. From the video you saved. Better Than Bouillon replaces the bouillon powder and salt. The noodles and toppings are ours, because the screenshot cut off before them.
+@ none
+ramen 1 (just the noodles, our choice); egg 1 (soft boiled, our choice); green-onion 1 (sliced, our choice); miso 1; garlic 0.5 (grated); ginger 0.17 (grated); soy 0.33; sesame-oil 1; broth 1.25
+- Boil the egg for 7 minutes, cool it in cold water, and peel. For a firm yolk, boil it 10 to 12 minutes.
+- Stir the miso, soy sauce, sesame oil, ginger and garlic together in the bowl. Heat the broth.
+- Cook the noodles as the pack says, without its seasoning, and drain.
+- Whisk a splash of the hot broth into the miso until smooth, then add the rest. Taste before adding any salt.
+- Add the noodles and top with the egg, halved, and the green onion.
 `;
