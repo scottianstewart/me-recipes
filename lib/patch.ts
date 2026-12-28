@@ -7,7 +7,7 @@ export type Obj = { [key: string]: Json | undefined };
 export type Op = { path: string[] } & ({ set: Json } | { del: true } | { add: string[]; remove: string[] });
 
 /** Lists where order doesn't matter, so ticks from two people both count. */
-const SETS = new Set(["checked", "exact", "never", "placed"]);
+const SETS = new Set(["checked", "exact", "locked", "never", "placed"]);
 
 const isObj = (x: unknown): x is Obj => !!x && typeof x === "object" && !Array.isArray(x);
 

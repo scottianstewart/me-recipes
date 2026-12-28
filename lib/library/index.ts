@@ -310,6 +310,20 @@ export function scaledIngredients(meal: Meal, people: number): Ingredient[] {
   });
 }
 
+const simple = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Whether every word typed is in the recipe's name, style or ingredients. */
+export function matches(meal: Meal, typed: string): boolean {
+  const text = simple([meal.title, ...meal.tags, ...meal.lines.map((l) => (l.key ? CATALOG[l.key].name : l.raw!.item))].join(" "));
+  return simple(typed).split(/\s+/).every((word) => text.includes(word));
+}
+
+/** Everything that matches, with the ones that match by name first. */
+export const searchMeals = (meals: Iterable<Meal>, typed: string) => {
+  const named = (m: Meal) => Number(simple(typed).split(/\s+/).every((word) => simple(m.title).includes(word)));
+  return [...meals].filter((m) => matches(m, typed)).sort((a, b) => named(b) - named(a) || a.title.localeCompare(b.title));
+};
+
 export const totalMinutes = (m: Meal) => m.prep + m.cook;
 
 export function timeText(mins: number): string {

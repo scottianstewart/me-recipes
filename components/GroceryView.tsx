@@ -133,13 +133,13 @@ export default function GroceryView() {
       onPick={(o) => {
         const night = plan.nights[o.day];
         if (o.unsorted && night.who !== "out") actions.setVerdict(o.meal.id, night.who === "adults" ? "adults" : night.who);
-        actions.setNight(week, o.day, [o.meal.id]);
+        actions.setNight(week, o.day, [o.meal.id], true);
         setSwapped({ key: l.item.key, day: o.day, title: o.meal.title, before: night.meals, unsorted: o.unsorted ? o.meal.id : null });
         setOpen(null);
       }}
       onUndo={() => {
         if (!swapped) return;
-        actions.setNight(week, swapped.day, swapped.before);
+        actions.setNight(week, swapped.day, swapped.before, false);
         if (swapped.unsorted) actions.setVerdict(swapped.unsorted, null);
         setSwapped(null);
       }}

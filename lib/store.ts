@@ -4,8 +4,9 @@ import { useMemo, useSyncExternalStore } from "react";
 import { LIBRARY, applyEdit, toggleShortcut, whyHidden, type Edit, type Meal } from "@/lib/library";
 import { CATALOG } from "@/lib/library/catalog";
 import {
-  addDays, buildGroceries, carriedInto, currentWeek, fillLunches, generatePlan, repairLunches, swapsFor,
-  type Lunch, type Night, type Verdict, type WeekPlan, type Who,
+  addDays, buildGroceries, carriedInto, currentWeek, DAYS, daysGone, fillLunches, generatePlan, isLocked, keptNights, movedMeals,
+  openLunches, repairLunches, settleWeek, swapsFor, withMeal,
+  type Lunch, type Night, type Slot, type Verdict, type WeekPlan, type Who,
 } from "@/lib/planner";
 
 /** Everything the app remembers. Kept in this browser, and shared through the database by lib/sync.ts. */
@@ -162,11 +163,24 @@ function whoFor(s: State, week: string): Who[] {
   return s.plans[week]?.nights.map((n) => n.who) ?? Array(7).fill(kidsHere(week) ? "everyone" : "adults");
 }
 
+const withLock = (plan: WeekPlan, slot: Slot, day: number, on: boolean): WeekPlan => {
+  const rest = (plan.locked ?? []).filter((x) => x !== `${slot}:${day}`);
+  return { ...plan, locked: on ? [...rest, `${slot}:${day}`] : rest };
+};
+
+export interface Swapped {
+  /** The week as it was, for undoing. */
+  before: WeekPlan;
+  /** Other meals that changed to fit. */
+  moved: { slot: Slot; day: number }[];
+  saved: number;
+}
+
 /** Changes who's eating on one night, keeping the dinner if it still suits them. */
 function withWho(s: State, plan: WeekPlan, day: number, who: Who): WeekPlan {
-  if (plan.nights[day].have && who !== "out") return { ...plan, nights: plan.nights.map((n, i) => (i === day ? { ...n, who } : n)) };
+  if ((plan.nights[day].have || isLocked(plan, "dinner", day)) && who !== "out") return { ...plan, nights: plan.nights.map((n, i) => (i === day ? { ...n, who } : n)) };
   const nights: Night[] = plan.nights.map((n, i) => (i === day ? { who, meals: [] } : n));
-  const next = { ...plan, nights };
+  const next = withLock({ ...plan, nights }, "dinner", day, false);
   if (who === "out") return next;
   const kept = plan.nights[day].meals;
   const v = s.verdicts[kept[0]];
@@ -227,11 +241,19 @@ export const actions = {
   planWeek: (week: string) =>
     update((s) => {
       const who = whoFor(s, week);
-      const keep = Object.fromEntries((s.plans[week]?.nights ?? []).flatMap((n, i) => (n.have ? [[i, n]] : [])));
+      const old = s.plans[week];
+      const keep = old ? keptNights(old) : {};
       const plan = generatePlan({ weekStart: week, who, keep, seed: Math.floor(Math.random() * 1e9), ...inputsFor(s, week) });
       // Anything already in the cart stays ticked. Meat you buy by weight carries on from the week before.
-      const before = s.plans[week] ?? s.plans[addDays(week, -7)];
-      const next = { ...plan, checked: s.plans[week]?.checked ?? [], exact: before?.exact ?? [], lunchKids: before?.lunchKids };
+      const last = s.plans[addDays(week, -7)];
+      const before = old ?? last;
+      // A new week starts without the breakfasts you skipped the week before.
+      const skipped = Object.fromEntries(Object.entries(last?.breakfasts ?? {}).filter(([, id]) => id === null));
+      let next: WeekPlan = {
+        ...plan, checked: old?.checked ?? [], exact: before?.exact ?? [], lunchKids: before?.lunchKids,
+        breakfasts: old ? old.breakfasts : skipped, kidLunches: old?.kidLunches, locked: old?.locked ?? [],
+      };
+      if (old?.lunches) next = fillLunches({ ...next, lunches: old.lunches }, inputsFor(s, week), openLunches(old));
       const placed = placeAlready({ ...s, plans: { ...s.plans, [week]: next } });
       return { ...placed, ...savePlan(placed, placed.plans[week]) };
     }),
@@ -248,37 +270,53 @@ export const actions = {
       return savePlan(s, plan);
     }),
 
-  setNight: (week: string, day: number, meals: string[]) =>
+  /** Changes one dinner and nothing else. */
+  setNight: (week: string, day: number, meals: string[], lock: boolean) =>
+    update((s) => savePlan(s, withLock(withMeal(s.plans[week], "dinner", day, meals), "dinner", day, lock))),
+
+  /** Puts a meal in, locks it, and lets the rest of the week rearrange itself around it. */
+  swapMeal: (week: string, slot: Slot, day: number, pick: string[] | Lunch): Swapped => {
+    const s = read();
+    const before = s.plans[week];
+    const put = withLock(withMeal(before, slot, day, pick), slot, day, slot === "dinner" || slot === "lunch");
+    let plan = put;
+    let saved = 0;
+    if (week >= currentWeek()) ({ plan, saved } = settleWeek(before, put, inputsFor(s, week), daysGone(week)));
+    update(() => ({ plans: { ...s.plans, [week]: plan } }));
+    return { before, moved: movedMeals(before, plan).filter((m) => m.slot !== slot || m.day !== day), saved };
+  },
+
+  /** Puts the meals back as they were. Anything ticked since stays ticked. */
+  undoSwap: (week: string, { nights, lunches, breakfasts, kidLunches, locked }: WeekPlan) =>
+    update((s) => ({ plans: { ...s.plans, [week]: { ...s.plans[week], nights, lunches, breakfasts, kidLunches, locked } } })),
+
+  toggleLock: (week: string, slot: Slot, day: number) =>
+    update((s) => ({ plans: { ...s.plans, [week]: withLock(s.plans[week], slot, day, !isLocked(s.plans[week], slot, day)) } })),
+
+  /** Takes a breakfast or lunch off one day. */
+  dropMeal: (week: string, slot: Exclude<Slot, "dinner">, day: number) =>
     update((s) => {
-      const plan = s.plans[week];
-      return savePlan(s, { ...plan, nights: plan.nights.map((n, i) => (i === day ? { who: n.who, meals } : n)) });
+      const plan = withLock(s.plans[week], slot, day, false);
+      if (slot === "breakfast") return savePlan(s, { ...plan, breakfasts: { ...plan.breakfasts, [day]: null } });
+      if (slot === "kids") return savePlan(s, { ...plan, kidLunches: { ...plan.kidLunches, [day]: null } });
+      return savePlan(s, { ...plan, lunches: DAYS.map((_, d) => (d === day ? null : plan.lunches?.[d] ?? null)) });
     }),
 
-  setLunch: (week: string, day: number, lunch: Lunch | null) =>
+  /** Puts back whatever would usually be there. */
+  addMealBack: (week: string, slot: Exclude<Slot, "dinner">, day: number) =>
     update((s) => {
       const plan = s.plans[week];
-      return savePlan(s, { ...plan, lunches: plan.nights.map((_, d) => (d === day ? lunch : plan.lunches?.[d] ?? null)) });
+      if (slot === "lunch") return savePlan(s, fillLunches(plan, inputsFor(s, week), [day]));
+      const field = slot === "breakfast" ? "breakfasts" : "kidLunches";
+      const { [day]: _gone, ...rest } = plan[field] ?? {};
+      return savePlan(s, { ...plan, [field]: rest });
     }),
 
-  /** New lunches, same dinners. */
+  /** New lunches, same dinners. Locked ones stay, and so do days without one. */
   planLunches: (week: string) =>
-    update((s) => savePlan(s, fillLunches(s.plans[week], { ...inputsFor(s, week), shake: String(Math.random()) }))),
+    update((s) => savePlan(s, fillLunches(s.plans[week], { ...inputsFor(s, week), shake: String(Math.random()) }, openLunches(s.plans[week])))),
 
-  setLunchKids: (week: string, lunchKids: boolean) =>
-    update((s) => savePlan(s, fillLunches({ ...s.plans[week], lunchKids }, inputsFor(s, week)))),
-
-  /** The kids' own lunch one day. Null means they don't need one. */
-  setKidLunch: (week: string, day: number, meal: string | null) =>
-    update((s) => {
-      const plan = s.plans[week];
-      return savePlan(s, { ...plan, kidLunches: { ...plan.kidLunches, [day]: meal } });
-    }),
-
-  setBreakfast: (week: string, day: number, meal: string | null) =>
-    update((s) => {
-      const plan = s.plans[week];
-      return savePlan(s, { ...plan, breakfasts: { ...plan.breakfasts, [day]: meal } });
-    }),
+  setLunchKids: (week: string, lunchKids: boolean) => update((s) => savePlan(s, { ...s.plans[week], lunchKids })),
 
   /** Says whether the food for a night is already in the house. */
   setHave: (week: string, day: number, have: boolean) =>

@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CATALOG } from "@/lib/library/catalog";
-import { ingredientCount, mealCost, mealFromInput, timeText, totalMinutes } from "@/lib/library";
+import { ingredientCount, matches, mealCost, mealFromInput, timeText, totalMinutes } from "@/lib/library";
 import { storeCost, type Verdict } from "@/lib/planner";
 import { actions, useStore } from "@/lib/store";
 import { Thumb } from "./Bands";
@@ -33,7 +32,6 @@ export default function RecipeList() {
 
   const found = useMemo(() => {
     if (!s) return [];
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     return [...s.meals.values()].filter((m) => {
       const v = s.verdicts[m.id];
       if (filter === "lunch") {
@@ -41,8 +39,7 @@ export default function RecipeList() {
       } else if (filter === "italian" || filter === "rice-cooker") {
         if (!m.tags.includes(filter)) return false;
       } else if (filter === "unsorted" ? v : filter !== "all" && v !== filter) return false;
-      const text = [m.title, ...m.tags, ...m.lines.map((l) => (l.key ? CATALOG[l.key].name : l.raw!.item))].join(" ").toLowerCase();
-      return words.every((x) => text.includes(x));
+      return matches(m, q.trim());
     });
   }, [s, q, filter]);
 

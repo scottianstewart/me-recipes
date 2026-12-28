@@ -30,6 +30,8 @@ export interface WeekPlan {
   kidLunches?: Record<string, string | null>;
   /** Breakfasts picked by hand, by day. Null is a day without one. The other days follow the usual pattern. */
   breakfasts?: Record<string, string | null>;
+  /** Dinners and lunches to leave alone when the rest of the week changes, like "dinner:3". */
+  locked?: string[];
   exact?: string[]; // meat bought by weight at the counter instead of by the pack
 }
 
@@ -54,6 +56,9 @@ export function currentWeek(now = new Date()): string {
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
 }
+
+/** How many of a week's days are today or earlier. Their meals are eaten or under way. */
+export const daysGone = (week: string, today = iso(new Date())) => [0, 1, 2, 3, 4, 5, 6].filter((d) => addDays(week, d) <= today).length;
 
 export function weekLabel(start: string): string {
   const fmt = (s: string) => {
@@ -282,9 +287,16 @@ function protein(meal: Meal): string {
 const eligible = (who: Who, v: Verdict | undefined) =>
   v === "everyone" ? who !== "out" : (who === "adults" && v === "adults") || (who === "kids" && v === "kids");
 
+/** What it costs to stop using fresh food that's already been bought. */
+const wasted = (need: Amounts, bought: Amounts) =>
+  Object.keys(bought).reduce((sum, key) => {
+    const c = CATALOG[key];
+    return c.keeps ? sum : sum + (Math.max(0, bought[key] - (need[key] ?? 0)) / c.packSize) * c.price;
+  }, 0);
+
 /** Money that matters: a discount on leftovers that keep, and a surcharge on ones that will spoil. */
-function spend(need: Amounts, carried: Amounts): number {
-  let sum = 0;
+function spend(need: Amounts, carried: Amounts, bought: Amounts = {}): number {
+  let sum = wasted(need, bought);
   for (const key in need) {
     if (need[key] <= 0.001) continue;
     const c = CATALOG[key];
@@ -355,6 +367,12 @@ interface PlanInput {
   seed: number;
   /** Nights to leave exactly as they are, by day. */
   keep?: Record<number, Night>;
+  /** The week as it stands. Dinners only move off it when that's worth something. */
+  start?: Night[];
+  /** What breakfasts and lunches need, so dinners can share it. */
+  base?: Amounts;
+  /** Packs already ticked off this week. These should be in `carried` too. */
+  bought?: Amounts;
 }
 
 /** Every dish, or pair of dishes, that could go on a night for these people. */
@@ -371,17 +389,19 @@ function choicesFor(who: Who, meals: Map<string, Meal>, verdicts: Verdicts): str
 }
 
 export function generatePlan(input: PlanInput): WeekPlan {
-  const { weekStart, who, meals, verdicts, carried, recent, pastaMost, seed, keep = {} } = input;
+  const { weekStart, who, meals, verdicts, carried, recent, pastaMost, seed, keep = {}, start, base = {}, bought } = input;
   const random = rng(seed);
-  const taste = new Map([...meals.keys()].map((id) => [id, random() * 4]));
+  const now = new Set(start?.flatMap((n) => n.meals));
+  const taste = new Map([...meals.keys()].map((id) => [id, start ? (now.has(id) ? 0 : 1) : random() * 4]));
   const choices = who.map((w) => choicesFor(w, meals, verdicts));
   const blank = (): Night[] => who.map((w, i) => keep[i] ?? { who: w, meals: [] });
   let best = blank();
   let bestScore = Infinity;
 
   for (let round = 0; round < 6; round++) {
-    const nights = blank();
-    const need: Amounts = {};
+    const nights = round === 0 && start ? start.map((n, i) => keep[i] ?? { ...n }) : blank();
+    const need: Amounts = { ...base };
+    nights.forEach((n) => { if (!n.have) n.meals.forEach((id, i) => addMeal(need, meals.get(id)!, servingsFor(n, i, meals.get(id)))); });
     const order = who.map((_, i) => i).filter((i) => !keep[i]).sort(() => random() - 0.5);
     let score = Infinity;
     for (let sweep = 0; sweep < 5; sweep++) {
@@ -397,7 +417,7 @@ export function generatePlan(input: PlanInput): WeekPlan {
           if (option.some((id) => used.has(id))) continue;
           night.meals = option;
           option.forEach((id, n) => addMeal(need, meals.get(id)!, servingsFor(night, n, meals.get(id))));
-          const s = spend(need, carried) + sameness(nights, meals, recent, pastaMost) + option.reduce((t, id) => t + taste.get(id)!, 0);
+          const s = spend(need, carried, bought) + sameness(nights, meals, recent, pastaMost) + option.reduce((t, id) => t + taste.get(id)!, 0);
           option.forEach((id, n) => addMeal(need, meals.get(id)!, servingsFor(night, n, meals.get(id)), -1));
           if (s < pickScore) { pickScore = s; pick = option; }
         }
@@ -476,7 +496,7 @@ export function useUps(
     const verdict = verdicts[meal.id];
     let best: (UseUp & { rank: number }) | null = null;
     plan.nights.forEach((night, day) => {
-      if (day < firstDay || !night.meals.length || night.have) return;
+      if (day < firstDay || !night.meals.length || night.have || isLocked(plan, "dinner", day)) return;
       if (verdict ? !eligible(night.who, verdict) : night.who === "out") return;
       // Moving the only dinner that needed the package saves nothing.
       if (had.uses.some((u) => u.day === day && !u.lunch)) return;
@@ -537,6 +557,24 @@ function lunchOptions(plan: WeekPlan, day: number, meals: Map<string, Meal>, ver
   return out;
 }
 
+const sameLunch = (a?: Lunch | null, b?: Lunch | null) =>
+  a && b ? (a.left || b.left ? !!a.left === !!b.left : a.meal === b.meal) : !a && !b;
+
+/** Everything the week's meals use. Fruit is the same whatever's planned, so it's left out. */
+function weekNeeds(plan: WeekPlan, meals: Map<string, Meal>, verdicts: Verdicts, dinners = true): Amounts {
+  const need: Amounts = {};
+  plan.nights.forEach((n, d) => {
+    if (dinners && !n.have) n.meals.forEach((id, i) => meals.has(id) && addMeal(need, meals.get(id)!, cookFor(plan, d, i, meals.get(id))));
+    const l = plan.lunches?.[d];
+    if (l && !l.left && meals.has(l.meal)) addMeal(need, meals.get(l.meal)!, lunchPeople());
+    const first = breakfastFor(plan, d, meals, verdicts);
+    if (first) addMeal(need, meals.get(first)!, homePeople(plan, d));
+    const box = kidLunch(plan, d, meals, verdicts);
+    if (box) addMeal(need, meals.get(box)!, HOUSEHOLD.kids);
+  });
+  return need;
+}
+
 const nudge = (text: string) => {
   let h = 7;
   for (const c of text) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -548,38 +586,33 @@ type LunchInput = Pick<PlanInput, "meals" | "verdicts" | "carried"> & {
   lastLunches?: Set<string>;
   /** Changes which lunches get favored, for asking again. */
   shake?: string;
+  /** Leans toward the lunches already planned. */
+  settle?: boolean;
+  bought?: Amounts;
 };
 
 /** Fills the given days, trading off cost against eating the same thing too often. */
 export function fillLunches(plan: WeekPlan, input: LunchInput, days = [0, 1, 2, 3, 4, 5, 6]): WeekPlan {
-  const { meals, verdicts, carried, lastLunches, shake = "" } = input;
+  const { meals, verdicts, carried, lastLunches, shake = "", settle, bought } = input;
   const lunches = plan.nights.map((_, d) => (days.includes(d) ? null : plan.lunches?.[d] ?? null));
   const next: WeekPlan = { ...plan, lunches };
   const score = () => {
-    const need: Amounts = {};
-    next.nights.forEach((n, d) => {
-      if (!n.have) n.meals.forEach((id, i) => meals.has(id) && addMeal(need, meals.get(id)!, cookFor(next, d, i, meals.get(id))));
-      const l = lunches[d];
-      if (l && !l.left && meals.has(l.meal)) addMeal(need, meals.get(l.meal)!, lunchPeople());
-      const first = breakfastFor(next, d, meals, verdicts);
-      if (first) addMeal(need, meals.get(first)!, homePeople(next, d));
-      const box = kidLunch(next, d, meals, verdicts);
-      if (box) addMeal(need, meals.get(box)!, HOUSEHOLD.kids);
-    });
+    const need = weekNeeds(next, meals, verdicts);
     const times: Record<string, number> = {};
     let p = 0;
     lunches.forEach((l, d) => {
       if (!l) { p += 100; return; }
+      if (settle && days.includes(d) && !sameLunch(l, plan.lunches?.[d])) p += 1;
       const id = l.left ? "left" : l.meal;
       times[id] = (times[id] ?? 0) + 1;
       if (!l.left && next.nights[d].meals.includes(l.meal)) p += 10;
     });
     for (const id in times) p += Math.max(0, times[id] - (id === "left" ? 3 : 2)) * 6;
     // Left to price alone it's cheese and peanut butter forever, so aim for a real sandwich with meat each week.
-    if (days.length === 7 && !lunches.some((l) => l && !l.left && meals.get(l.meal)?.tags.includes("deli"))) p += 16;
+    if (days.length >= 4 && !lunches.some((l) => l && !l.left && meals.get(l.meal)?.tags.includes("deli"))) p += 16;
     // A steady nudge that changes week to week, so the cheapest sandwich doesn't win every time.
     for (const id in times) if (id !== "left") p += (nudge(plan.weekStart + shake + id) * (shake ? 9 : 4) + (lastLunches?.has(id) ? 4 : 0)) * times[id];
-    return spend(need, carried) + p;
+    return spend(need, carried, bought) + p;
   };
   for (let sweep = 0; sweep < 3; sweep++) {
     for (const d of days) {
@@ -645,6 +678,96 @@ export function breakfastSwaps(plan: WeekPlan, day: number, input: LunchInput): 
     }))
     .sort((a, b) => a.delta - b.delta);
 }
+
+/* ---------- Swapping ---------- */
+
+export type Slot = "breakfast" | "lunch" | "kids" | "dinner";
+
+export const isLocked = (plan: WeekPlan, slot: Slot, day: number) => !!plan.locked?.includes(`${slot}:${day}`);
+
+/** Nights that stay put: already stocked, locked, or feeding a locked lunch of leftovers. */
+export const keptNights = (plan: WeekPlan, from = 0): Record<number, Night> =>
+  Object.fromEntries(
+    plan.nights.flatMap((n, d) =>
+      d < from || n.have || isLocked(plan, "dinner", d) || (isLocked(plan, "lunch", d + 1) && plan.lunches?.[d + 1]?.left) ? [[d, n]] : []
+    )
+  );
+
+/** Days whose lunch can change. A lunch that was taken off stays off. */
+export const openLunches = (plan: WeekPlan, from = 0) =>
+  DAYS.flatMap((_, d) => (d < from || isLocked(plan, "lunch", d) || (plan.lunches && !plan.lunches[d]) ? [] : [d]));
+
+/** The week with one meal changed. Any recipe can go anywhere. */
+export function withMeal(plan: WeekPlan, slot: Slot, day: number, pick: string[] | Lunch): WeekPlan {
+  const ids = Array.isArray(pick) ? pick : pick.left ? [] : [pick.meal];
+  if (slot === "breakfast") return { ...plan, breakfasts: { ...plan.breakfasts, [day]: ids[0] } };
+  if (slot === "kids") return { ...plan, kidLunches: { ...plan.kidLunches, [day]: ids[0] } };
+  if (slot === "dinner") return { ...plan, nights: plan.nights.map((n, d) => (d === day ? { who: n.who, meals: ids } : n)) };
+  const lunch: Lunch = Array.isArray(pick) ? { meal: ids[0] } : pick;
+  return { ...plan, lunches: plan.nights.map((_, d) => (d === day ? lunch : plan.lunches?.[d] ?? null)) };
+}
+
+type WeekInput = LunchInput & Pick<PlanInput, "recent" | "pastaMost">;
+
+/** What each pick would do to the week's total if nothing else moved. */
+export function pickDeltas(plan: WeekPlan, slot: Slot, day: number, ids: string[], input: LunchInput): number[] {
+  const { meals, verdicts, carried } = input;
+  const total = (p: WeekPlan) => buildGroceries(p, meals, carried, verdicts).total;
+  const now = total(plan);
+  return ids.map((id) => total(withMeal(plan, slot, day, [id])) - now);
+}
+
+/** Packs already ticked off this week. */
+function boughtFor(plan: WeekPlan, input: WeekInput): Amounts {
+  const g = buildGroceries(plan, input.meals, input.carried, input.verdicts);
+  return Object.fromEntries(
+    g.lines.filter((l) => plan.checked.includes(l.item.key)).map((l) => [l.item.key, l.weight || l.buy * l.item.packSize])
+  );
+}
+
+/**
+ * Moves the week's other dinners and lunches around a meal that was just swapped in, so they share its
+ * ingredients. Nothing moves unless it saves at least a dollar. `before` is the week the shopping was done for.
+ */
+export function settleWeek(before: WeekPlan, swapped: WeekPlan, input: WeekInput, from: number): { plan: WeekPlan; saved: number } {
+  const { meals, verdicts, recent, pastaMost } = input;
+  const bought = boughtFor(before, input);
+  const carried = { ...input.carried };
+  for (const key in bought) carried[key] = (carried[key] ?? 0) + bought[key];
+  const held = { ...input, carried, bought, settle: true };
+  const only = repairLunches(swapped, held);
+
+  const { nights } = generatePlan({
+    weekStart: only.weekStart, who: only.nights.map((n) => n.who), meals, verdicts, carried, recent, pastaMost, bought,
+    seed: 1, keep: keptNights(only, from), start: only.nights, base: weekNeeds(only, meals, verdicts, false),
+  });
+  const lunches = (p: WeekPlan) => repairLunches(fillLunches(p, held, openLunches(p, from)), held);
+
+  // Judged on what's still to pay, plus any fresh food that would go unused.
+  const price = (p: WeekPlan) => {
+    const g = buildGroceries(p, meals, carried, verdicts);
+    return { due: g.total, rank: g.total + wasted(weekNeeds(p, meals, verdicts), bought), again: g.lines.filter((l) => bought[l.item.key]).length };
+  };
+  const base = price(only);
+  let best = { plan: only, saved: 0 };
+  let rank = base.rank - 1;
+  const filled = nights.every((n, d) => n.meals.length || !only.nights[d].meals.length);
+  for (const p of [lunches(only), ...(filled ? [repairLunches({ ...only, nights }, held), lunches({ ...only, nights })] : [])]) {
+    const now = price(p);
+    // More of something already ticked would be easy to miss, so don't cause it.
+    if (now.again > base.again || now.rank > rank) continue;
+    rank = now.rank;
+    best = { plan: p, saved: base.due - now.due };
+  }
+  return best;
+}
+
+/** Which meals differ between two versions of a week. */
+export const movedMeals = (a: WeekPlan, b: WeekPlan): { slot: Slot; day: number }[] =>
+  DAYS.flatMap((_, day) => [
+    ...(sameLunch(a.lunches?.[day], b.lunches?.[day]) ? [] : [{ slot: "lunch" as const, day }]),
+    ...(a.nights[day].meals.join() === b.nights[day].meals.join() ? [] : [{ slot: "dinner" as const, day }]),
+  ]);
 
 /** What you'd buy for this one dinner. Costco packs count only for the part it uses. */
 export function storeCost(meal: Meal, people: number): number {

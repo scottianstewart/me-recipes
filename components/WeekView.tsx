@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { timeText, totalMinutes, type Meal } from "@/lib/library";
+import { searchMeals, timeText, totalMinutes, type Meal } from "@/lib/library";
 import {
-  addDays, breakfastFor, breakfastSwaps, cookFor, currentWeek, DAYS_LONG, homePeople, HOUSEHOLD, kidLunch, kidLunchSwaps, kidsNeedLunch, lunchPeople, lunchSwaps, money, sharedOn, swapsFor, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel, type Who,
+  addDays, breakfastFor, breakfastSwaps, cookFor, currentWeek, DAYS_LONG, homePeople, HOUSEHOLD, kidLunch, kidLunchSwaps, isLocked, kidsNeedLunch, lunchPeople, lunchSwaps, money, pickDeltas, sharedOn, swapsFor, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel,
+  type Lunch, type Slot, type WeekPlan, type Who,
 } from "@/lib/planner";
-import { actions, useStore, useWeekPlan } from "@/lib/store";
+import { actions, useStore, useWeekPlan, type Swapped } from "@/lib/store";
 import { useSync } from "@/lib/sync";
 import { Thumb } from "./Bands";
 import { PeopleMark, WHO_LABEL } from "./People";
@@ -19,50 +20,115 @@ const ENOUGH = 8;
 const list = (names: string[]) =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
-/** A smaller meal on one line, with what else it could be. */
-function SideMeal({ label, spoken, meal, people, none, skip, open, choices, meals, onToggle, onPick }: {
-  label: string;
-  spoken: string;
-  meal?: Meal;
-  people: number;
-  none: string;
-  skip: string;
-  open: boolean;
-  choices: { meal: string; delta: number }[];
-  meals: Map<string, Meal>;
-  onToggle: () => void;
-  onPick: (meal: string | null) => void;
-}) {
+const cap = (text: string) => text[0].toUpperCase() + text.slice(1);
+
+const change = (n: number) => (Math.abs(n) < 0.005 ? "Same" : `${n > 0 ? "+" : "-"}${money(Math.abs(n))}`);
+
+const SLOT_NAME: Record<Slot, string> = { breakfast: "breakfast", lunch: "lunch", kids: "kids\u2019 lunch", dinner: "dinner" };
+
+function LockButton({ locked, name, onClick }: { locked: boolean; name: string; onClick: () => void }) {
   return (
-    <>
-      <div className="lunch">
-        <p><span>{label}</span>{" "}{meal ? <Link href={`/recipes/${meal.id}?for=${people}`}>{meal.title}</Link> : none}</p>
-        <button className="link" aria-expanded={open} aria-label={`Change ${spoken}`} onClick={onToggle}>{open ? "Keep it" : "Change"}</button>
+    <button className="icon-btn" aria-pressed={locked} aria-label={`Lock ${name}`} title={locked ? "Locked. Tap to let it change" : "Lock, so it won\u2019t change"} onClick={onClick}>
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <path d={locked ? "M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" : "M6.5 9V5.5a3.5 3.5 0 0 1 6.8-1.2"} strokeLinecap="round" />
+        <rect x="4" y="9" width="12" height="8" rx="1.5" fill={locked ? "currentColor" : "none"} />
+      </svg>
+    </button>
+  );
+}
+
+/** A breakfast or lunch on one line. */
+function SideMeal({ label, name, title, href, open, locked, onLock, onToggle, onRemove, onAdd }: {
+  label: string;
+  /** For screen readers, like "Tuesday lunch". */
+  name: string;
+  /** Missing when there's no meal that day. */
+  title?: string;
+  href?: string;
+  open: boolean;
+  locked?: boolean;
+  onLock?: () => void;
+  onToggle: () => void;
+  onRemove: () => void;
+  onAdd: () => void;
+}) {
+  if (!title)
+    return (
+      <div className="lunch is-off">
+        <p><span>{label}</span> None</p>
+        <button className="link" aria-label={`Add ${name}`} onClick={onAdd}>Add</button>
       </div>
-      {open && (
-        <ul className="swaps">
-          {choices.map((c) => (
-            <li key={c.meal}>
-              <button onClick={() => onPick(c.meal)}>
-                <span><strong>{meals.get(c.meal)!.title}</strong></span>
-                <span className="num">{Math.abs(c.delta) < 0.005 ? "Same" : `${c.delta > 0 ? "+" : "-"}${money(Math.abs(c.delta))}`}</span>
-              </button>
-            </li>
-          ))}
-          {meal && <li><button onClick={() => onPick(null)}><span><strong>{skip}</strong></span></button></li>}
-        </ul>
-      )}
-    </>
+    );
+  return (
+    <div className="lunch">
+      <p><span>{label}</span> {href ? <Link href={href}>{title}</Link> : title}</p>
+      {onLock && <LockButton locked={!!locked} name={name} onClick={onLock} />}
+      <button className="link" aria-expanded={open} aria-label={`Swap ${name}`} onClick={onToggle}>{open ? "Close" : "Swap"}</button>
+      <button className="icon-btn" aria-label={`Remove ${name}`} title="Remove" onClick={onRemove}>
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M5 5l10 10M15 5L5 15" /></svg>
+      </button>
+    </div>
+  );
+}
+
+interface Choice { key: string; title: string; note?: string; delta: number; pick: string[] | Lunch }
+
+/** Search results shown before asking for a narrower search. */
+const SHOWN = 12;
+
+/** Suggestions for one meal, and a search through every recipe. */
+function Swaps({ name, plan, slot, day, input, meals, choices, onPick }: {
+  name: string;
+  plan: WeekPlan;
+  slot: Slot;
+  day: number;
+  input: NonNullable<ReturnType<typeof useWeekPlan>>;
+  /** Every recipe that isn't hidden by the never list. */
+  meals: Map<string, Meal>;
+  choices: Choice[];
+  onPick: (pick: string[] | Lunch) => void;
+}) {
+  const [typed, setTyped] = useState("");
+  const words = typed.trim();
+  const found = useMemo(() => (words ? searchMeals(meals.values(), words) : []), [meals, words]);
+  const results = useMemo((): Choice[] => {
+    const shown = found.slice(0, SHOWN);
+    const deltas = pickDeltas(plan, slot, day, shown.map((m) => m.id), input);
+    return shown.map((m, i) => {
+      const on = plan.nights.findIndex((n) => n.meals.includes(m.id));
+      const v = input.verdicts[m.id];
+      const note = on >= 0 ? `Already ${DAYS_LONG[on]}\u2019s dinner` : v === "skip" ? "You skipped this one" : timeText(totalMinutes(m));
+      return { key: m.id, title: m.title, note, delta: deltas[i], pick: [m.id] };
+    });
+  }, [found, plan, slot, day, input]);
+  const list = words ? results : choices;
+  return (
+    <div className="swaps">
+      <input
+        type="search" className="search" value={typed} onChange={(e) => setTyped(e.target.value)}
+        aria-label={`Search all recipes for ${name}`} placeholder="Search all recipes"
+      />
+      <ul>
+        {list.map((c) => (
+          <li key={c.key}>
+            <button onClick={() => onPick(c.pick)}>
+              <span><strong>{c.title}</strong>{c.note && <small>{c.note}</small>}</span>
+              <span className="num">{change(c.delta)}</span>
+            </button>
+          </li>
+        ))}
+        {!list.length && <li className="quiet">{words ? "No recipes match. Try another word." : "No suggestions for this one. Search for any recipe."}</li>}
+        {words && found.length > SHOWN && <li className="quiet">{found.length - SHOWN} more match. Keep typing to narrow it down.</li>}
+      </ul>
+    </div>
   );
 }
 
 export default function WeekView() {
   const s = useStore();
   const [week, setWeek] = useState(() => currentWeek());
-  const [open, setOpen] = useState<number | null>(null);
-  const [lunchOpen, setLunchOpen] = useState<number | null>(null);
-  const [kidOpen, setKidOpen] = useState<number | null>(null);
-  const [morningOpen, setMorningOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<{ slot: Slot; day: number } | null>(null);
+  const [swapped, setSwapped] = useState<(Swapped & { slot: Slot; day: number }) | null>(null);
   const w = useWeekPlan(week);
   const keepers = s ? Object.entries(s.verdicts).filter(([id, v]) => v !== "skip" && s.meals.has(id)).length : 0;
   const isCurrent = week === currentWeek();
@@ -75,16 +141,21 @@ export default function WeekView() {
     if (heard && missing && isCurrent && keepers >= ENOUGH) actions.planWeek(week);
   }, [heard, missing, isCurrent, keepers, week]);
 
-  const swaps = useMemo(
-    () => (w?.plan && open !== null ? swapsFor(w.plan, open, w) : []),
-    [w, open]
-  );
-
-  const lunchChoices = useMemo(() => (w?.plan && lunchOpen !== null ? lunchSwaps(w.plan, lunchOpen, w) : []), [w, lunchOpen]);
-
-  const kidChoices = useMemo(() => (w?.plan && kidOpen !== null ? kidLunchSwaps(w.plan, kidOpen, w) : []), [w, kidOpen]);
-
-  const mornings = useMemo(() => (w?.plan && morningOpen !== null ? breakfastSwaps(w.plan, morningOpen, w) : []), [w, morningOpen]);
+  const choices = useMemo((): Choice[] => {
+    if (!w?.plan || !open) return [];
+    const { slot, day } = open;
+    const title = (id: string) => w.meals.get(id)!.title;
+    if (slot === "dinner")
+      return swapsFor(w.plan, day, w).map((o) => ({
+        key: o.meals.join(), title: o.meals.map(title).join(" + "), delta: o.delta, pick: o.meals,
+        note: o.shares.length ? `Shares ${list(o.shares.slice(0, 2))}` : "Shares nothing this week",
+      }));
+    if (slot === "lunch")
+      return lunchSwaps(w.plan, day, w).map(({ lunch, delta }) => ({
+        key: lunch.left ? "left" : lunch.meal, title: lunch.left ? `Leftovers from ${DAYS_LONG[day - 1]}` : title(lunch.meal), delta, pick: lunch,
+      }));
+    return (slot === "kids" ? kidLunchSwaps : breakfastSwaps)(w.plan, day, w).map((o) => ({ key: o.meal, title: title(o.meal), delta: o.delta, pick: [o.meal] }));
+  }, [w, open]);
 
   if (!s || !w) return <main className="page" />;
 
@@ -103,6 +174,32 @@ export default function WeekView() {
   }
 
   const { plan, groceries: g } = w;
+  const clear = () => { setOpen(null); setSwapped(null); };
+  const isOpen = (slot: Slot, day: number) => open?.slot === slot && open.day === day;
+  const toggle = (slot: Slot, day: number) => setOpen(isOpen(slot, day) ? null : { slot, day });
+
+  /** What opens under a meal: its swaps, or what the last swap changed. */
+  const under = (slot: Slot, day: number) => {
+    if (!plan) return null;
+    const name = `${DAYS_LONG[day]} ${SLOT_NAME[slot]}`;
+    if (isOpen(slot, day))
+      return (
+        <Swaps
+          key={name} name={name} plan={plan} slot={slot} day={day} input={w} meals={s.meals} choices={choices}
+          onPick={(pick) => { setSwapped({ ...actions.swapMeal(week, slot, day, pick), slot, day }); setOpen(null); }}
+        />
+      );
+    if (swapped?.slot !== slot || swapped.day !== day) return null;
+    const { moved, saved, before } = swapped;
+    return (
+      <p className="swapped" role="status">
+        {moved.length
+          ? `${cap(list(moved.map((m) => `${DAYS_LONG[m.day]}\u2019s ${SLOT_NAME[m.slot]}`)))} changed to fit${saved >= 0.5 ? `, which saves ${money(saved)}` : ""}.`
+          : "Swapped. The rest of the week already works with it."}{" "}
+        <button className="link" onClick={() => { actions.undoSwap(week, before); setSwapped(null); }}>Undo</button>
+      </p>
+    );
+  };
   // Tonight gets the big headline. In any other week it's the first dinner.
   const today = new Date();
   const tonight = [0, 1, 2, 3, 4, 5, 6].find((d) => {
@@ -113,7 +210,7 @@ export default function WeekView() {
 
   return (
     <main className="page">
-      <WeekPicker week={week} onChange={(x) => { setWeek(x); setOpen(null); setLunchOpen(null); setKidOpen(null); setMorningOpen(null); }} />
+      <WeekPicker week={week} onChange={(x) => { setWeek(x); clear(); }} />
 
       {!plan || !g ? (
         <>
@@ -141,7 +238,7 @@ export default function WeekView() {
               <button
                 key={who}
                 aria-pressed={plan.nights.every((n) => n.who === who || n.who === "out") && plan.nights.some((n) => n.who === who)}
-                onClick={() => { actions.setWeekWho(week, who); setOpen(null); }}
+                onClick={() => { actions.setWeekWho(week, who); clear(); }}
               >
                 {label}
               </button>
@@ -152,12 +249,14 @@ export default function WeekView() {
             <div className="shortcuts" role="group" aria-label="Who needs lunch">
               <span>Who needs lunch</span>
               {([[false, "Just adults"], [true, "Kids too"]] as const).map(([kids, label]) => (
-                <button key={label} aria-pressed={(plan.lunchKids !== false) === kids} onClick={() => { actions.setLunchKids(week, kids); setLunchOpen(null); setKidOpen(null); }}>
+                <button key={label} aria-pressed={(plan.lunchKids !== false) === kids} onClick={() => { actions.setLunchKids(week, kids); clear(); }}>
                   {label}
                 </button>
               ))}
             </div>
           )}
+
+          <p className="quiet">Swap a meal and the other dinners and lunches change to share its ingredients. Locked ones stay put, and anything you pick gets locked.</p>
 
           <ol className="nights">
             {plan.nights.map((night, day) => {
@@ -174,7 +273,7 @@ export default function WeekView() {
                           aria-checked={night.who === x}
                           aria-label={WHO_LABEL[x]}
                           title={WHO_LABEL[x]}
-                          onClick={() => { actions.setWho(week, day, x); setOpen(null); }}
+                          onClick={() => { actions.setWho(week, day, x); clear(); }}
                         >
                           <PeopleMark who={x} />
                         </button>
@@ -182,56 +281,32 @@ export default function WeekView() {
                     </div>
                   </div>
 
-                  <SideMeal
-                    label="Breakfast" spoken={`${DAYS_LONG[day]} breakfast`} none="Nothing planned" skip="No breakfast at home"
-                    meal={w.meals.get(breakfastFor(plan, day, w.meals, w.verdicts) ?? "")} people={homePeople(plan, day)}
-                    open={morningOpen === day} choices={mornings} meals={w.meals}
-                    onToggle={() => setMorningOpen(morningOpen === day ? null : day)}
-                    onPick={(meal) => { actions.setBreakfast(week, day, meal); setMorningOpen(null); }}
-                  />
-
-                  {(() => {
+                  {(["breakfast", "lunch", "kids"] as const).map((slot) => {
+                    if (slot === "kids" && !kidsNeedLunch(plan, day)) return null;
                     const lunch = plan.lunches?.[day];
-                    const m = lunch && !lunch.left ? w.meals.get(lunch.meal) : undefined;
-                    const from = lunch?.left ? w.meals.get(plan.nights[day - 1]?.meals[0]) : undefined;
+                    const id = slot === "breakfast" ? breakfastFor(plan, day, w.meals, w.verdicts)
+                      : slot === "kids" ? kidLunch(plan, day, w.meals, w.verdicts)
+                      : lunch && !lunch.left ? lunch.meal : null;
+                    const from = slot === "lunch" && lunch?.left ? w.meals.get(plan.nights[day - 1]?.meals[0]) : undefined;
+                    const m = w.meals.get(id ?? "");
+                    const people = slot === "breakfast" ? homePeople(plan, day) : slot === "kids" ? HOUSEHOLD.kids : lunchPeople();
                     return (
-                      <>
-                        <div className="lunch">
-                          <p>
-                            <span>Lunch</span>{" "}
-                            {from ? `${from.title}, leftover`
-                              : m ? <Link href={`/recipes/${m.id}?for=${lunchPeople()}`}>{m.title}</Link> : "Nothing planned"}
-                          </p>
-                          <button className="link" aria-expanded={lunchOpen === day} aria-label={`Change ${DAYS_LONG[day]} lunch`} onClick={() => setLunchOpen(lunchOpen === day ? null : day)}>
-                            {lunchOpen === day ? "Keep it" : "Change"}
-                          </button>
-                        </div>
-                        {lunchOpen === day && (
-                          <ul className="swaps">
-                            {lunchChoices.map(({ lunch: o, delta }) => (
-                              <li key={o.left ? "left" : o.meal}>
-                                <button onClick={() => { actions.setLunch(week, day, o); setLunchOpen(null); }}>
-                                  <span><strong>{o.left ? `Leftovers from ${DAYS_LONG[day - 1]}` : w.meals.get(o.meal)!.title}</strong></span>
-                                  <span className="num">{Math.abs(delta) < 0.005 ? "Same" : `${delta > 0 ? "+" : "-"}${money(Math.abs(delta))}`}</span>
-                                </button>
-                              </li>
-                            ))}
-                            {lunch && <li><button onClick={() => { actions.setLunch(week, day, null); setLunchOpen(null); }}><span><strong>No lunch at home</strong></span></button></li>}
-                          </ul>
-                        )}
-                      </>
+                      <Fragment key={slot}>
+                        <SideMeal
+                          label={cap(SLOT_NAME[slot])} name={`${DAYS_LONG[day]} ${SLOT_NAME[slot]}`}
+                          title={from ? `${from.title}, leftover` : m?.title}
+                          href={m && `/recipes/${m.id}?for=${people}`}
+                          open={isOpen(slot, day)}
+                          locked={isLocked(plan, slot, day)}
+                          onLock={slot === "lunch" ? () => actions.toggleLock(week, slot, day) : undefined}
+                          onToggle={() => toggle(slot, day)}
+                          onRemove={() => { actions.dropMeal(week, slot, day); clear(); }}
+                          onAdd={() => { actions.addMealBack(week, slot, day); clear(); }}
+                        />
+                        {under(slot, day)}
+                      </Fragment>
                     );
-                  })()}
-
-                  {kidsNeedLunch(plan, day) && (
-                    <SideMeal
-                      label="Kids' lunch" spoken={`the kids' ${DAYS_LONG[day]} lunch`} none="Not needed" skip="No lunch needed"
-                      meal={w.meals.get(kidLunch(plan, day, w.meals, w.verdicts) ?? "")} people={HOUSEHOLD.kids}
-                      open={kidOpen === day} choices={kidChoices} meals={w.meals}
-                      onToggle={() => setKidOpen(kidOpen === day ? null : day)}
-                      onPick={(meal) => { actions.setKidLunch(week, day, meal); setKidOpen(null); }}
-                    />
-                  )}
+                  })}
 
                   {night.meals.map((id, i) => {
                     const m = w.meals.get(id);
@@ -256,50 +331,25 @@ export default function WeekView() {
                     <p className="quiet">Not cooking</p>
                   ) : !night.meals.length ? (
                     <p className="quiet">
-                      Nothing left that suits {WHO_LABEL[night.who].toLowerCase()}. <Link href="/sort">Sort more recipes</Link> to fill this night.
+                      Nothing left that suits {WHO_LABEL[night.who].toLowerCase()}. <Link href="/sort">Sort more recipes</Link>, or{" "}
+                      <button className="link" onClick={() => toggle("dinner", day)}>search for one</button>.
                     </p>
                   ) : (
                     <div className="night-foot">
                       <p className="quiet">{night.have ? "You have everything for this, so it's not on the list" : shares.length ? `Shares ${list(shares)}` : ""}</p>
+                      {!night.have && (
+                        <LockButton locked={isLocked(plan, "dinner", day)} name={`${DAYS_LONG[day]} dinner`} onClick={() => actions.toggleLock(week, "dinner", day)} />
+                      )}
                       <button className="link" aria-pressed={!!night.have} onClick={() => actions.setHave(week, day, !night.have)}>
                         {night.have ? "I need to shop" : "I have it all"}
                       </button>
-                      <button className="link" aria-expanded={open === day} onClick={() => setOpen(open === day ? null : day)}>
-                        {open === day ? "Keep it" : "Swap"}
+                      <button className="link" aria-expanded={isOpen("dinner", day)} aria-label={`Swap ${DAYS_LONG[day]} dinner`} onClick={() => toggle("dinner", day)}>
+                        {isOpen("dinner", day) ? "Close" : "Swap"}
                       </button>
                     </div>
                   )}
 
-                  {open === day && (
-                    <ul className="swaps">
-                      {swaps.length === 0 && <li className="quiet">No other recipes suit this night. Sort a few more.</li>}
-                      {swaps.map((o) => (
-                        <li key={o.meals.join()}>
-                          <button onClick={() => { actions.setNight(week, day, o.meals); setOpen(null); }}>
-                            <span>
-                              <strong>{o.meals.map((id) => w.meals.get(id)!.title).join(" + ")}</strong>
-                              <small>{o.shares.length ? `Shares ${list(o.shares.slice(0, 2))}` : "Shares nothing this week"}</small>
-                            </span>
-                            <span className="num">
-                              {Math.abs(o.delta) < 0.005 ? "Same" : `${o.delta > 0 ? "+" : "-"}${money(Math.abs(o.delta))}`}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                      <li>
-                        <label className="pick">
-                          <span>Or choose any recipe</span>
-                          <select value="" onChange={(e) => { actions.setNight(week, day, [e.target.value]); setOpen(null); }}>
-                            <option value="" disabled>All recipes</option>
-                            {[...s.meals.values()]
-                              .filter((m) => !plan.nights.some((n) => n.meals.includes(m.id)))
-                              .sort((a, b) => a.title.localeCompare(b.title))
-                              .map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
-                          </select>
-                        </label>
-                      </li>
-                    </ul>
-                  )}
+                  {night.who !== "out" && under("dinner", day)}
                 </li>
               );
             })}
@@ -307,8 +357,8 @@ export default function WeekView() {
 
           <div className="row">
             <Link className="btn btn-main" href={`/groceries?week=${week}`}>See the grocery list</Link>
-            <button className="btn" onClick={() => { actions.planWeek(week); setOpen(null); }}>Plan different dinners</button>
-            <button className="btn" onClick={() => { actions.planLunches(week); setLunchOpen(null); }}>Plan different lunches</button>
+            <button className="btn" onClick={() => { actions.planWeek(week); clear(); }}>Plan different dinners</button>
+            <button className="btn" onClick={() => { actions.planLunches(week); clear(); }}>Plan different lunches</button>
           </div>
           {addDays(week, 0) === currentWeek() && keepers < s.meals.size && (
             <p className="quiet">The more you sort, the more packages can be shared. You have {keepers} keepers so far.</p>
