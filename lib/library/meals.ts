@@ -566,4 +566,13 @@ beef-chuck 3 (one roast, our amount); rice 2.5 (our amount); green-onion 4 (slic
 - Cook on low for about 8 hours, until it pulls apart easily.
 - Shred the beef. Start the rice about 30 minutes before dinner.
 - Serve over the rice with green onions and sauce from the slow cooker. Add sesame seeds if you have them.
+
+# Japanese ginger pork | 10 | 10 | 2 | japanese, rice, yours, quick
+Thin pork in a quick soy, mirin and ginger sauce, over rice. The sauce is from a video you saved by notasalaryman. It doesn't say which pork or how much, so that part is ours.
+@ none
+pork-chop 0.75 (boneless, sliced thin, our amount); rice 0.67 (our amount); ginger 1.5 (grated, the video says a lot); garlic 3 (grated, the video says a lot); mirin 2; sake 1; soy 2; sugar 1; veg-oil 1 (our amount)
+- Start the rice. Slice the pork as thin as you can. Ten minutes in the freezer makes that easier.
+- Stir the soy sauce, mirin, sake, sugar, ginger and garlic together.
+- Cook the pork in the oil over medium-high heat for 3 to 4 minutes, until it's browned and reaches 145°F.
+- Turn the heat to low, add the sauce, and leave it for 2 to 3 minutes, turning the pork to coat. Serve over the rice.
 `;
