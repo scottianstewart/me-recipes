@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { timeText, totalMinutes } from "@/lib/library";
 import {
-  addDays, cookFor, currentWeek, DAYS_LONG, lunchPeople, lunchSwaps, money, sharedOn, swapsFor, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel, type Who,
+  addDays, cookFor, currentWeek, DAYS_LONG, HOUSEHOLD, kidLunch, kidLunchSwaps, kidsNeedLunch, lunchPeople, lunchSwaps, money, sharedOn, swapsFor, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel, type Who,
 } from "@/lib/planner";
 import { actions, useStore, useWeekPlan } from "@/lib/store";
 import { useSync } from "@/lib/sync";
@@ -24,6 +24,7 @@ export default function WeekView() {
   const [week, setWeek] = useState(() => currentWeek());
   const [open, setOpen] = useState<number | null>(null);
   const [lunchOpen, setLunchOpen] = useState<number | null>(null);
+  const [kidOpen, setKidOpen] = useState<number | null>(null);
   const w = useWeekPlan(week);
   const keepers = s ? Object.entries(s.verdicts).filter(([id, v]) => v !== "skip" && s.meals.has(id)).length : 0;
   const isCurrent = week === currentWeek();
@@ -42,6 +43,8 @@ export default function WeekView() {
   );
 
   const lunchChoices = useMemo(() => (w?.plan && lunchOpen !== null ? lunchSwaps(w.plan, lunchOpen, w) : []), [w, lunchOpen]);
+
+  const kidChoices = useMemo(() => (w?.plan && kidOpen !== null ? kidLunchSwaps(w.plan, kidOpen, w) : []), [w, kidOpen]);
 
   if (!s || !w) return <main className="page" />;
 
@@ -70,7 +73,7 @@ export default function WeekView() {
 
   return (
     <main className="page">
-      <WeekPicker week={week} onChange={(x) => { setWeek(x); setOpen(null); setLunchOpen(null); }} />
+      <WeekPicker week={week} onChange={(x) => { setWeek(x); setOpen(null); setLunchOpen(null); setKidOpen(null); }} />
 
       {!plan || !g ? (
         <>
@@ -109,7 +112,7 @@ export default function WeekView() {
             <div className="shortcuts" role="group" aria-label="Who needs lunch">
               <span>Who needs lunch</span>
               {([[false, "Just adults"], [true, "Kids too"]] as const).map(([kids, label]) => (
-                <button key={label} aria-pressed={!!plan.lunchKids === kids} onClick={() => { actions.setLunchKids(week, kids); setLunchOpen(null); }}>
+                <button key={label} aria-pressed={(plan.lunchKids !== false) === kids} onClick={() => { actions.setLunchKids(week, kids); setLunchOpen(null); setKidOpen(null); }}>
                   {label}
                 </button>
               ))}
@@ -149,7 +152,7 @@ export default function WeekView() {
                           <p>
                             <span>Lunch</span>{" "}
                             {from ? `${from.title}, leftover`
-                              : m ? <Link href={`/recipes/${m.id}?for=${lunchPeople(plan, day)}`}>{m.title}</Link> : "Nothing planned"}
+                              : m ? <Link href={`/recipes/${m.id}?for=${lunchPeople()}`}>{m.title}</Link> : "Nothing planned"}
                           </p>
                           <button className="link" aria-expanded={lunchOpen === day} aria-label={`Change ${DAYS_LONG[day]} lunch`} onClick={() => setLunchOpen(lunchOpen === day ? null : day)}>
                             {lunchOpen === day ? "Keep it" : "Change"}
@@ -166,6 +169,37 @@ export default function WeekView() {
                               </li>
                             ))}
                             {lunch && <li><button onClick={() => { actions.setLunch(week, day, null); setLunchOpen(null); }}><span><strong>No lunch at home</strong></span></button></li>}
+                          </ul>
+                        )}
+                      </>
+                    );
+                  })()}
+
+                  {kidsNeedLunch(plan, day) && (() => {
+                    const box = w.meals.get(kidLunch(plan, day, w.meals, w.verdicts) ?? "");
+                    const close = () => setKidOpen(null);
+                    return (
+                      <>
+                        <div className="lunch">
+                          <p>
+                            <span>Kids&apos; lunch</span>{" "}
+                            {box ? <Link href={`/recipes/${box.id}?for=${HOUSEHOLD.kids}`}>{box.title}</Link> : "Not needed"}
+                          </p>
+                          <button className="link" aria-expanded={kidOpen === day} aria-label={`Change the kids' ${DAYS_LONG[day]} lunch`} onClick={() => setKidOpen(kidOpen === day ? null : day)}>
+                            {kidOpen === day ? "Keep it" : "Change"}
+                          </button>
+                        </div>
+                        {kidOpen === day && (
+                          <ul className="swaps">
+                            {kidChoices.map(({ meal, delta }) => (
+                              <li key={meal}>
+                                <button onClick={() => { actions.setKidLunch(week, day, meal); close(); }}>
+                                  <span><strong>{w.meals.get(meal)!.title}</strong></span>
+                                  <span className="num">{Math.abs(delta) < 0.005 ? "Same" : `${delta > 0 ? "+" : "-"}${money(Math.abs(delta))}`}</span>
+                                </button>
+                              </li>
+                            ))}
+                            {box && <li><button onClick={() => { actions.setKidLunch(week, day, null); close(); }}><span><strong>No lunch needed</strong></span></button></li>}
                           </ul>
                         )}
                       </>

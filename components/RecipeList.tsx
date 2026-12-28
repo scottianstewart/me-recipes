@@ -37,7 +37,7 @@ export default function RecipeList() {
     return [...s.meals.values()].filter((m) => {
       const v = s.verdicts[m.id];
       if (filter === "lunch") {
-        if (!m.tags.some((t) => t === "lunch" || t === "also-lunch")) return false;
+        if (!m.tags.some((t) => t === "lunch" || t === "also-lunch" || t === "kid-lunch")) return false;
       } else if (filter === "italian" || filter === "rice-cooker") {
         if (!m.tags.includes(filter)) return false;
       } else if (filter === "unsorted" ? v : filter !== "all" && v !== filter) return false;

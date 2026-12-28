@@ -24,8 +24,8 @@ function SplitBar({ line }: { line: GroceryLine }) {
         {spare && <span className="split-left" style={{ flexGrow: left / total }} />}
       </div>
       <ul className="uses">
-        {uses.map((u) => (
-          <li key={`${u.day}-${u.mealId}-${u.lunch}`}>
+        {uses.map((u, i) => (
+          <li key={`${u.day}-${u.mealId}-${u.lunch}-${i}`}>
             <span>{DAYS[u.day]}</span>
             <span><Link href={`/recipes/${u.mealId}?for=${u.people}`}>{u.title}</Link>{u.lunch && " for lunch"}</span>
             <span className="num">{amountText(item.key, u.qty)}</span>

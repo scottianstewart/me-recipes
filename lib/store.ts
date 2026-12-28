@@ -129,7 +129,7 @@ function inputsFor(s: State, week: string) {
   const meals = mealMap(s.custom, s.edits);
   const verdicts = Object.fromEntries(Object.entries(s.verdicts).filter(([id]) => meals.has(id) && !whyHidden(meals.get(id)!, s.never, s.most)));
   const lastLunches = new Set((s.plans[addDays(week, -7)]?.lunches ?? []).flatMap((l) => (l && !l.left ? [l.meal] : [])));
-  return { meals, verdicts, carried: carriedInto(week, s.plans, meals), recent: recentTo(week, s.plans), lastLunches, pastaMost: s.pastaMost };
+  return { meals, verdicts, carried: carriedInto(week, s.plans, meals, verdicts), recent: recentTo(week, s.plans), lastLunches, pastaMost: s.pastaMost };
 }
 
 /** Swaps never-wanted dinners out of this week and any later ones. Past weeks stay as they were. */
@@ -267,6 +267,13 @@ export const actions = {
   setLunchKids: (week: string, lunchKids: boolean) =>
     update((s) => savePlan(s, fillLunches({ ...s.plans[week], lunchKids }, inputsFor(s, week)))),
 
+  /** The kids' own lunch one day. Null means they don't need one. */
+  setKidLunch: (week: string, day: number, meal: string | null) =>
+    update((s) => {
+      const plan = s.plans[week];
+      return savePlan(s, { ...plan, kidLunches: { ...plan.kidLunches, [day]: meal } });
+    }),
+
   /** Says whether the food for a night is already in the house. */
   setHave: (week: string, day: number, have: boolean) =>
     update((s) => {
@@ -310,7 +317,7 @@ export function useWeekPlan(week: string) {
     if (!s) return null;
     const plan = s.plans[week] ?? null;
     const inputs = inputsFor(s, week);
-    return { ...inputs, plan, groceries: plan ? buildGroceries(plan, inputs.meals, inputs.carried) : null };
+    return { ...inputs, plan, groceries: plan ? buildGroceries(plan, inputs.meals, inputs.carried, inputs.verdicts) : null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s?.plans, s?.verdicts, s?.custom, s?.edits, s?.never, s?.most, s?.pastaMost, week]);
 }

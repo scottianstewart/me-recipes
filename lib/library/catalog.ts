@@ -136,7 +136,7 @@ salsa|salsa|cans|cup|1.5|12 oz jar|2.99|#CF3F2A|1||tbsp=0.0625
 enchilada-sauce|red enchilada sauce|cans|can|1.2|12 oz bottle|~2.99|#B2331F|2|enchilada sauce|cup=0.8
 green-chile|diced green chiles|cans|can|1|4 oz can|~1.49|#86A64A|2|green chiles|
 olive|black or kalamata olives|cans|cup|1|1 jar|~2.49|#443248|1|olives,kalamata olives|
-jam|jam|cans|cup|1.25|1 jar|~3.49|#7A2342|1|jelly,strawberry jam,grape jelly|tbsp=0.0625
+jam|jam|cans|cup|4.25|2 jars, 24 oz each, strawberry|8.69|#7A2342|1|jelly,strawberry jam,grape jelly|tbsp=0.0625
 peanut-butter|peanut butter|cans|cup|1.75|16 oz jar|2.49|#C68A45|1||tbsp=0.0625
 pesto|pesto|cans|tbsp|16|8 oz tub|3.99|#6E8F2F|1||cup=16
 bbq-sauce|barbecue sauce|cans|cup|1.75|18 oz bottle|2.99|#7C2B1B|1|bbq sauce|tbsp=0.0625
@@ -162,7 +162,10 @@ penne|penne|dry|oz|17.6|1 bag|1.93|#F0CC74|1|pasta|lb=16
 elbow|elbow macaroni|dry|oz|17.6|1 bag|1.93|#F3CF70|1|macaroni|lb=16,cup=4
 egg-noodle|egg noodles|dry|oz|12|12 oz bag|~2.49|#F2CF66|1||lb=16
 orzo|orzo|dry|oz|16|1 lb bronze-cut|3.00|#F1DDA0|1||cup=7,lb=16
-ramen|instant ramen noodles|dry|pack|1|1 pack|~0.49|#F0D68C|1||each=1
+ramen|rice ramen noodles|dry|cake|12|12 cakes, Lotus Foods|9.34|#F0D68C|1|ramen noodles,instant ramen noodles|each=1,pack=1
+seaweed|seaweed snacks|dry|pack|20|20 small packs, gimMe|11.24|#3F5B45|1|roasted seaweed,seaweed snack|each=1
+cracker|crackers|dry|oz|61|18 sleeves of Ritz|9.51|#DDB06B|1|ritz crackers|
+pb-pretzel|peanut butter pretzels|dry|oz|55|55 oz tub|9.78|#A9713C|1|peanut butter filled pretzels|
 rice-noodle|rice noodles|dry|oz|14|14 oz box|~3.99|#F1ECDF|1||
 lentil|brown lentils|dry|cup|2.25|16 oz bag|1.99|#8B6B3E|1|lentils,green lentils|
 red-lentil|red lentils|dry|cup|2.25|1 lb bag|~3.49|#EE8B52|1||
@@ -232,6 +235,7 @@ export const COSTCO = new Set([
   "egg", "butter", "parmesan", "cheddar", "marinara", "whole-tomato", "diced-tomato", "short-pasta", "bacon",
   "chicken-breast", "chicken-thigh", "drumstick", "bone-in-chicken-thigh", "ground-beef", "bread",
   "mozzarella", "flour-tortilla", "shrimp", "beef-chuck", "ground-turkey", "rice",
+  "ramen", "seaweed", "cracker", "pb-pretzel", "jam",
 ]);
 
 /** Shapes that all come out of the same Costco box. */

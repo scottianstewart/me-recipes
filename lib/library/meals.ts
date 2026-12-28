@@ -547,6 +547,28 @@ flour-tortilla 4 (8 inch, our size); cheddar 4 (shredded); butter 1.33
 - Cover with cheese and top with another tortilla.
 - Cook until golden, flip with a little more butter, and cook until the cheese melts. Cut into wedges.
 
+# PB and J with seaweed | 5 | 0 | 2 | kid-lunch, vegetarian, quick
+A sandwich and a pack of seaweed each.
+@ none
+bread 4; peanut-butter 0.25; jam 0.25; seaweed 2
+- Spread half the bread with peanut butter and the rest with jam. Put them together and cut them up.
+- Pack the seaweed on the side, still sealed so it stays crisp.
+
+# Quesadilla with seaweed | 2 | 6 | 2 | kid-lunch, vegetarian, quick
+One folded cheese quesadilla and a pack of seaweed each. No peanut butter in this one.
+@ none
+flour-tortilla 2 (8 inch); cheddar 3 (shredded); butter 0.67; seaweed 2
+- Melt a little butter in a skillet over medium heat. Fill half of each tortilla with cheese and fold.
+- Cook until golden on both sides and melted inside. Cut into wedges.
+- For a lunchbox, let them cool first so they don't go soggy, and pack them with an ice pack.
+
+# Cheese, crackers and peanut butter pretzels | 5 | 0 | 2 | kid-lunch, vegetarian, quick
+A snack plate that counts as lunch. Nothing to cook.
+@ none
+cheddar 3 (sliced); cracker 2.25 (about 10 each); pb-pretzel 2 (about 8 each)
+- Slice the cheese to fit the crackers.
+- Pack the cheese with an ice pack, apart from the crackers and pretzels so they stay crisp.
+
 # Sticky soy glazed chicken and rice | 10 | 20 | 2 | asian, rice, yours, quick
 Chicken thighs cooked in a sweet soy glaze until glossy, over jasmine rice. From the video you saved. The steps are ours, because the screenshot cut off before them.
 @ none
@@ -577,12 +599,12 @@ pork-chop 0.75 (boneless, sliced thin, our amount); rice 0.67 (our amount); ging
 - Turn the heat to low, add the sauce, and leave it for 2 to 3 minutes, turning the pork to coat. Serve over the rice.
 
 # Easy miso ramen | 5 | 10 | 1 | japanese, noodles, yours, also-lunch, quick
-A quick miso broth mixed right in the bowl. From the video you saved. Better Than Bouillon replaces the bouillon powder and salt. The noodles and toppings are ours, because the screenshot cut off before them.
+A quick miso broth mixed right in the bowl. From the video you saved. Better Than Bouillon replaces the bouillon powder and salt. The noodles are the rice ramen you picked. The toppings are ours, because the screenshot cut off before them.
 @ none
-ramen 1 (just the noodles, our choice); egg 1 (soft boiled, our choice); green-onion 1 (sliced, our choice); miso 1; garlic 0.5 (grated); ginger 0.17 (grated); soy 0.33; sesame-oil 1; broth 1.25
+ramen 1 (one 2.5 oz cake); egg 1 (soft boiled, our choice); green-onion 1 (sliced, our choice); miso 1; garlic 0.5 (grated); ginger 0.17 (grated); soy 0.33; sesame-oil 1; broth 1.25
 - Boil the egg for 7 minutes, cool it in cold water, and peel. For a firm yolk, boil it 10 to 12 minutes.
 - Stir the miso, soy sauce, sesame oil, ginger and garlic together in the bowl. Heat the broth.
-- Cook the noodles as the pack says, without its seasoning, and drain.
+- Cook the noodles as the pack says, and drain.
 - Whisk a splash of the hot broth into the miso until smooth, then add the rest. Taste before adding any salt.
 - Add the noodles and top with the egg, halved, and the green onion.
 `;
