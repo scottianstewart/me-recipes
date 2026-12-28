@@ -200,7 +200,7 @@ export function buildGroceries(plan: WeekPlan, meals: Map<string, Meal>, carried
  */
 export function carriedInto(weekStart: string, plans: Record<string, WeekPlan>, meals: Map<string, Meal>): Amounts {
   let have: Amounts = {};
-  for (let back = 10; back >= 1; back--) {
+  for (let back = 52; back >= 1; back--) {
     const plan = plans[addDays(weekStart, -7 * back)];
     if (!plan) continue;
     const { lines, onHand } = buildGroceries(plan, meals, have);

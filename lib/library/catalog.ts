@@ -10,7 +10,7 @@
  * Prices come from Trader Joe's price lists, December 2026 (clubtraderjoes.com and grocerydetective.com,
  * mostly a Los Angeles store). A ~ marks a guess for something not on those lists. Correct prices from
  * your receipts, and take the ~ off when you do.
- * Eggs, butter, cheese, meat, sauce, bread, tortillas, shrimp and short pasta are Costco packs (see COSTCO below), priced from
+ * Eggs, butter, cheese, meat, sauce, bread, tortillas, shrimp, rice and short pasta are Costco packs (see COSTCO below), priced from
  * warehouserunner.com and other 2026 reports. Long pasta is the bronze-cut kind at about $3 a pound.
  */
 const RAW = `
@@ -145,7 +145,7 @@ refried-bean|refried beans|cans|can|1|16 oz can|1.19|#A9785A|2|refried pinto bea
 taco-seasoning|taco seasoning|cans|tbsp|4|1.3 oz packet|1.19|#B5532A|1||
 baked-bean|baked beans|cans|can|1|28 oz can|~2.99|#8A4A25|2||
 
-rice|long-grain white rice|dry|cup|6.75|3 lb bag of jasmine|3.99|#F4EFE2|1|white rice,rice,jasmine rice|
+rice|long-grain white rice|dry|cup|56.25|25 lb bag of jasmine|27.00|#F4EFE2|1|white rice,rice,jasmine rice|
 short-rice|Japanese short-grain rice|dry|cup|4.5|2 lb bag|~2.99|#F6F1E4|1|short grain rice,sushi rice|
 brown-rice|brown rice|dry|cup|4.5|2 lb bag|~2.99|#CDB48A|1||
 short-pasta|short pasta|dry|oz|105.6|6 bags of Garofalo, mixed shapes|11.59|#F2D27E|1|short pasta,casarecce,gemelli|lb=16
@@ -231,7 +231,7 @@ hot-sauce|hot sauce|staple|tsp|0||0||1|sriracha|
 export const COSTCO = new Set([
   "egg", "butter", "parmesan", "cheddar", "marinara", "whole-tomato", "diced-tomato", "short-pasta", "bacon",
   "chicken-breast", "chicken-thigh", "drumstick", "bone-in-chicken-thigh", "ground-beef", "bread",
-  "mozzarella", "flour-tortilla", "shrimp", "beef-chuck", "ground-turkey",
+  "mozzarella", "flour-tortilla", "shrimp", "beef-chuck", "ground-turkey", "rice",
 ]);
 
 /** Shapes that all come out of the same Costco box. */
