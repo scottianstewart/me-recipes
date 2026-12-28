@@ -177,7 +177,7 @@ const FREE = new Set(["salt", "pepper", "oil", "veg-oil", "water"]);
 export const ingredientCount = (meal: Meal) => meal.lines.filter((l) => !l.key || !FREE.has(l.key)).length;
 
 /** Appliances this kitchen doesn't use, by recipe tag. */
-const NOT_USED: Record<string, string> = { "slow-cooker": "a slow cooker" };
+const NOT_USED: Record<string, string> = {};
 
 /** What a recipe needs that this kitchen doesn't use. No edit fixes this one. */
 export const needsGear = (meal: Meal): string | null =>

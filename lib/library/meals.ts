@@ -283,7 +283,7 @@ chicken-breast 2 (4 breasts); pesto 16; mozzarella 7 (sliced); butter 4; salt 1;
 - Cook on low for 5 to 7 hours or high for 2.5 to 3.5, until it reaches 165°F.
 - Lay on the mozzarella, cover, and give it 15 minutes to melt.
 
-# Slow cooker rigatoni and meatballs | 10 | 180 | 8/4 | italian, pasta, slow-cooker
+# Slow cooker rigatoni and meatballs | 10 | 180 | 3 | italian, pasta, slow-cooker
 Dry pasta, frozen meatballs and jarred sauce all go in together.
 @ Eating on a Dime | https://www.eatingonadime.com/crockpot-baked-basta-with-meatballs/ | 4.93 | 57
 meatballs 16; rigatoni 8; marinara 6; mozzarella 4 (shredded); parmesan 1.5 (to serve); water 2
@@ -557,14 +557,13 @@ chicken-thigh 1 (about 3, in bite-sized chunks); rice 0.5 (jasmine); garlic 3 (m
 - Pour in the sauce and simmer, stirring often, until it's sticky and glossy and the chicken reaches 165°F, about 5 minutes.
 - Spoon over the rice and top with the green onions.
 
-# Shredded teriyaki beef | 15 | 210 | 8/4 | japanese, rice, sunday, freezer, yours
-A beef roast cooked low and slow in soy, honey and garlic, then shredded over rice. From the video you saved, which uses a slow cooker. The oven version is ours, and so is the roast size.
+# Slow cooker teriyaki beef | 15 | 480 | 8/4 | japanese, rice, slow-cooker, sunday, freezer, yours
+A beef roast cooked all day in soy, honey and garlic, then shredded over rice. From the video you saved. It doesn't give a roast size, so that's ours.
 @ none
 beef-chuck 3 (one roast, our amount); rice 2.5 (our amount); green-onion 4 (sliced, our amount); garlic 6 (minced, about 2 tbsp); soy 8; brown-sugar 2; honey 2; cornstarch 2; ginger-powder 0.5; veg-oil 1 (our amount); water 1
-- Heat the oven to 300°F. Sear the roast on all sides in the oil in a heavy pot with a lid.
-- Mix the water, soy sauce, brown sugar, honey, ginger and garlic. Pour it over the beef, cover, and cook in the oven for about 3 to 3 1/2 hours, until it pulls apart easily.
-- To use a slow cooker instead, whisk the cornstarch into the sauce at the start and cook on low for about 8 hours.
-- Lift out the beef and shred it. Start the rice.
-- For the oven version, mix the cornstarch with a little cold water, stir it into the sauce, and simmer on the stove for 2 minutes until thick.
-- Serve the beef over rice with the sauce and green onions. Add sesame seeds if you have them.
+- Sear the roast on all sides in the oil over medium-high heat, then move it to the slow cooker.
+- Mix the water, soy sauce, brown sugar, honey, ginger, cornstarch and garlic until smooth. Pour it over the beef.
+- Cook on low for about 8 hours, until it pulls apart easily.
+- Shred the beef. Start the rice about 30 minutes before dinner.
+- Serve over the rice with green onions and sauce from the slow cooker. Add sesame seeds if you have them.
 `;
