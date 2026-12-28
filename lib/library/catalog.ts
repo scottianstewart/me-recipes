@@ -10,7 +10,7 @@
  * Prices come from Trader Joe's price lists, December 2026 (clubtraderjoes.com and grocerydetective.com,
  * mostly a Los Angeles store). A ~ marks a guess for something not on those lists. Correct prices from
  * your receipts, and take the ~ off when you do.
- * Eggs, butter, cheese, meat, sauce and short pasta are Costco packs (see COSTCO below), priced from
+ * Eggs, butter, cheese, meat, sauce, bread and short pasta are Costco packs (see COSTCO below), priced from
  * warehouserunner.com and other 2026 reports. Long pasta is the bronze-cut kind at about $3 a pound.
  */
 const RAW = `
@@ -96,7 +96,7 @@ tofu|extra-firm tofu|dairy|oz|14|14 oz block|~2.99|#F1E9D6|0|tofu,firm tofu|lb=1
 
 corn-tortilla|corn tortillas|bakery|each|12|10 oz pack|1.99|#EBCB74|1||
 flour-tortilla|flour tortillas|bakery|each|10|1 pack|2.29|#EFD9B0|1|tortillas|
-bread|sandwich bread|bakery|slice|16|24 oz sliced sourdough|3.69|#D9A864|2|bread|each=1
+bread|sandwich bread|bakery|slice|34|2 loaves of Dave's Killer Bread|9.54|#D9A864|2|bread|each=1
 bun|burger buns|bakery|each|8|8 pack|2.99|#DDA45A|2|buns,hamburger buns|
 french-bread|French bread|bakery|loaf|1|1 baguette|1.99|#D9A864|2|baguette|each=1
 naan|naan|bakery|each|4|4 pack|~4.49|#E8C48F|2||
@@ -230,7 +230,7 @@ hot-sauce|hot sauce|staple|tsp|0||0||1|sriracha|
 /** What comes from Costco: things that keep, or that freeze. */
 export const COSTCO = new Set([
   "egg", "butter", "parmesan", "cheddar", "marinara", "whole-tomato", "diced-tomato", "short-pasta", "bacon",
-  "chicken-breast", "chicken-thigh", "drumstick", "bone-in-chicken-thigh", "ground-beef",
+  "chicken-breast", "chicken-thigh", "drumstick", "bone-in-chicken-thigh", "ground-beef", "bread",
 ]);
 
 /** Shapes that all come out of the same Costco box. */
