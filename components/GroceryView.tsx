@@ -26,8 +26,11 @@ function SplitBar({ line }: { line: GroceryLine }) {
       <ul className="uses">
         {uses.map((u, i) => (
           <li key={`${u.day}-${u.mealId}-${u.lunch}-${i}`}>
-            <span>{DAYS[u.day]}</span>
-            <span><Link href={`/recipes/${u.mealId}?for=${u.people}`}>{u.title}</Link>{u.lunch && " for lunch"}</span>
+            <span>{DAYS[u.day] ?? "All"}</span>
+            <span>
+              {u.mealId ? <Link href={`/recipes/${u.mealId}?for=${u.people}`}>{u.title}</Link> : u.title}
+              {u.breakfast ? " for breakfast" : u.lunch && u.mealId && " for lunch"}
+            </span>
             <span className="num">{amountText(item.key, u.qty)}</span>
           </li>
         ))}

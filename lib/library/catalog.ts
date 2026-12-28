@@ -47,7 +47,8 @@ asparagus|asparagus|produce|lb|1|1 bunch|~4.49|#6F9A45|0||oz=0.0625
 rosemary|fresh rosemary|produce|tbsp|4|1 small pack|~2.99|#5B7F55|0|rosemary|tsp=0.333
 fresh-basil|fresh basil|produce|cup|0.75|1 small pack|~2.99|#3F8A46|0||tbsp=0.0625
 parsley|parsley|produce|bunch|1|1 bunch|~1.49|#3E8646|0|fresh parsley|cup=0.5,tbsp=0.03
-apple|apples|produce|each|8|3 lb bag|~5.49|#D64545|1|apple|
+apple|apples|produce|each|9|4 lb bag of Fuji|5.97|#D64545|1|apple|
+banana|bananas|produce|each|8|3 lb bunch|1.65|#F3D250|0|banana|
 orange|oranges|produce|each|8|3 lb bag|~5.49|#F6962B|1|orange,mandarins|
 green-bean|green beans|produce|oz|12|12 oz bag|~3.49|#5E9E4C|0||lb=16,cup=4
 squash|butternut squash|produce|each|1|1 squash|~4.49|#EBA13C|1||
@@ -170,11 +171,13 @@ rice-noodle|rice noodles|dry|oz|14|14 oz box|~3.99|#F1ECDF|1||
 lentil|brown lentils|dry|cup|2.25|16 oz bag|1.99|#8B6B3E|1|lentils,green lentils|
 red-lentil|red lentils|dry|cup|2.25|1 lb bag|~3.49|#EE8B52|1||
 couscous|couscous|dry|cup|1.5|1 box|1.99|#EBCF8D|1||
+cereal|Honey Bunches of Oats|dry|oz|50|50 oz box, 2 bags|7.93|#D9A441|1|cereal|cup=1.5
 breadcrumb|breadcrumbs|dry|cup|3.5|7 oz box of panko|2.19|#D4A35E|1|panko|tbsp=0.0625
 cornbread-mix|cornbread mix|dry|box|1|8.5 oz box|~0.99|#F0BE45|1||
 tortilla-chip|tortilla chips|dry|oz|11|11 oz bag|~3.49|#E9B949|1||
 peanut|roasted peanuts|dry|oz|16|16 oz jar|~3.49|#C99558|1|peanuts|cup=5
 
+breakfast-sausage|breakfast sausage patties|frozen|each|24|30 oz, 24 patties|~11.69|#A8623F|2|breakfast sausage|
 taquito|frozen taquitos|frozen|each|12|16 oz box|4.49|#D9A24E|2|taquitos|
 pepper-onion|frozen peppers and onions|frozen|oz|14|14 oz bag|~2.99|#D05A3A|2||lb=16
 ravioli|cheese ravioli|dairy|oz|10|10 oz pack|3.29|#F0D9A0|2|cheese ravioli,ravioli|lb=16
@@ -236,6 +239,7 @@ export const COSTCO = new Set([
   "chicken-breast", "chicken-thigh", "drumstick", "bone-in-chicken-thigh", "ground-beef", "bread",
   "mozzarella", "flour-tortilla", "shrimp", "beef-chuck", "ground-turkey", "rice",
   "ramen", "seaweed", "cracker", "pb-pretzel", "jam",
+  "apple", "banana", "cereal", "breakfast-sausage",
 ]);
 
 /** Shapes that all come out of the same Costco box. */

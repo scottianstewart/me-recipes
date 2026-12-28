@@ -274,6 +274,12 @@ export const actions = {
       return savePlan(s, { ...plan, kidLunches: { ...plan.kidLunches, [day]: meal } });
     }),
 
+  setBreakfast: (week: string, day: number, meal: string | null) =>
+    update((s) => {
+      const plan = s.plans[week];
+      return savePlan(s, { ...plan, breakfasts: { ...plan.breakfasts, [day]: meal } });
+    }),
+
   /** Says whether the food for a night is already in the house. */
   setHave: (week: string, day: number, have: boolean) =>
     update((s) => {

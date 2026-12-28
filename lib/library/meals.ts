@@ -547,6 +547,28 @@ flour-tortilla 4 (8 inch, our size); cheddar 4 (shredded); butter 1.33
 - Cover with cheese and top with another tortilla.
 - Cook until golden, flip with a little more butter, and cook until the cheese melts. Cut into wedges.
 
+# Honey Bunches of Oats with banana | 2 | 0 | 4 | breakfast, vegetarian, quick
+A bowl of cereal, cold milk and half a banana.
+@ none
+cereal 6 (about 1 cup each); milk 3; banana 2 (sliced)
+- Pour the cereal, slice on the banana, and add the milk.
+
+# Avocado toast with eggs | 5 | 8 | 4 | breakfast, vegetarian, quick
+One slice of toast each, with half an avocado and an egg.
+@ none
+bread 4 (toasted); avocado 2; egg 4; butter 1; salt 0.25; pepper 0.25
+- Toast the bread. Mash the avocado with half the salt and pepper and spread it on.
+- Melt the butter in a skillet over medium heat and fry the eggs, turning once, until the whites and yolks are firm.
+- Put an egg on each slice and add the rest of the salt and pepper.
+
+# Sausage, eggs and toast | 5 | 10 | 4 | breakfast, quick
+The weekend one.
+@ none
+breakfast-sausage 8; egg 6; bread 4 (toasted); butter 2; salt 0.25; pepper 0.25
+- Heat the sausage as the pack says, straight from frozen if you froze it.
+- Beat the eggs with the salt and pepper. Melt half the butter over medium-low heat and stir the eggs until no liquid is left.
+- Toast the bread and spread on the rest of the butter.
+
 # PB and J with seaweed | 5 | 0 | 2 | kid-lunch, vegetarian, quick
 A sandwich and a pack of seaweed each.
 @ none
