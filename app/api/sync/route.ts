@@ -5,7 +5,7 @@ import { needsSetup, signedIn } from "@/lib/server/session";
 export const dynamic = "force-dynamic";
 
 const build = process.env.BUILD;
-const KEYS = new Set(["verdicts", "plans", "custom", "edits", "never", "most", "pastaMost", "cooked", "placed", "pantry"]);
+const KEYS = new Set(["verdicts", "plans", "custom", "edits", "never", "most", "pastaMost", "cooked", "placed", "pantry", "house"]);
 const MAX = 2_000_000;
 
 const down = (e: unknown) => {

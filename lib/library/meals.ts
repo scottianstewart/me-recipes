@@ -569,6 +569,22 @@ breakfast-sausage 8 (2 each); egg 6; bread 4 (toasted); butter 2; salt 0.25; pep
 - Beat the eggs with the salt and pepper. Melt half the butter over medium-low heat and stir the eggs until no liquid is left.
 - Toast the bread and spread on the rest of the butter.
 
+# Orange chicken and rice | 5 | 22 | 4 | asian, chicken, rice, quick
+The Trader Joe's bag, with rice and carrots on the side.
+@ none
+orange-chicken 22; rice 1.33 (dry); carrot 4 (sliced)
+- Start the rice.
+- Bake the chicken as the bag says, turning once, until it's crisp and 165°F inside. Thaw the sauce packets in warm water meanwhile.
+- Steam the carrots until just tender, or serve them raw.
+- Toss the chicken in the sauce and serve over the rice.
+
+# Parmesan scrambled eggs | 2 | 5 | 2 | breakfast, vegetarian, quick
+Two eggs each, no toast needed.
+@ none
+egg 4; parmesan 0.75 (shredded); milk 0.125; oil 1; salt 0.25; pepper 0.125
+- Beat the eggs with the milk, salt and pepper.
+- Stir over medium-low heat in a lightly oiled pan until no liquid is left. Fold in the cheese off the heat.
+
 # Swedish meatballs with rice | 10 | 20 | 4 | comfort, quick
 Frozen meatballs in a cream gravy. The rice is our side. The source serves it over mashed potatoes or egg noodles.
 @ My Kitchen Dream | https://mykitchendream.com/swedish-meatballs-with-frozen-meatballs/ | 4.9 | 197
@@ -613,7 +629,7 @@ udon 7; broth 4; soy 2; carrot 1 (thinly sliced); frozen-veg 4; egg 2; ginger-po
 - Crack the eggs into the simmering broth and cook until the whites and yolks are firm, about 5 minutes.
 - Divide the noodles, pour the soup over, and finish with sesame oil.
 
-# Creamy Buldak with egg and cheese | 2 | 8 | 2 | asian, noodles, quick, also-lunch
+# Creamy Buldak with egg and cheese | 2 | 8 | 2 | asian, noodles, spicy, quick, also-lunch
 Spicy, so best for adults. Milk, egg and cheese calm it down.
 @ none
 buldak 2; egg 2; milk 0.25; mozzarella 1.5
@@ -628,7 +644,7 @@ salami 8; bread 8; cheddar 4 (sliced); mayo 4; mustard 4 (Dijon)
 - Spread the bread with mayo and mustard.
 - Layer on the salami and cheddar. Add a few pepperoncini if you like.
 
-# Salami, cheese and crackers | 5 | 0 | 2 | kid-lunch, quick
+# Salami, cheese and crackers | 5 | 0 | 2 | kid-lunch, lunch, quick
 A snack plate that counts as lunch. No peanut butter in this one.
 @ none
 salami 3; cheddar 2 (sliced); cracker 2.25 (about 10 each)

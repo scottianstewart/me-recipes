@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AISLES, CATALOG } from "@/lib/library/catalog";
 import { amountText } from "@/lib/library";
-import { addDays, buyText, currentWeek, DAYS, DAYS_LONG, money, useUps, type GroceryLine, type UseUp } from "@/lib/planner";
-import { actions, useStore, useWeekPlan } from "@/lib/store";
+import { addDays, buyText, currentWeek, DAYS, DAYS_LONG, dayText, money, useUps, type GroceryLine, type UseUp } from "@/lib/planner";
+import { actions, useStore, useTrip, useWeekPlan } from "@/lib/store";
 import { WeekPicker } from "./WeekPicker";
 
 const KEEPS = ["left to use up", "left for next week", "left to freeze"];
@@ -26,7 +26,7 @@ function SplitBar({ line }: { line: GroceryLine }) {
       <ul className="uses">
         {uses.map((u, i) => (
           <li key={`${u.day}-${u.mealId}-${u.lunch}-${i}`}>
-            <span>{DAYS[u.day] ?? "All"}</span>
+            <span>{u.day < 0 ? "All" : DAYS[u.day % 7]}</span>
             <span>
               {u.mealId ? <Link href={`/recipes/${u.mealId}?for=${u.people}`}>{u.title}</Link> : u.title}
               {u.breakfast ? " for breakfast" : u.lunch && u.mealId && " for lunch"}
@@ -100,17 +100,19 @@ export default function GroceryView() {
   const [week, setWeek] = useState(() => (asked && /^\d{4}-\d\d-\d\d$/.test(asked) ? asked : currentWeek()));
   const s = useStore();
   const w = useWeekPlan(week);
+  const trip = useTrip(week);
   const [open, setOpen] = useState<string | null>(null);
   const [swapped, setSwapped] = useState<Swapped | null>(null);
   const rest = useMemo(() => {
     const out: Record<string, UseUp[]> = {};
-    if (!w?.plan || !w.groceries) return out;
+    if (!w?.plan || !w.groceries || trip) return out;
     for (const l of [...w.groceries.lines, ...w.groceries.onHand])
       if (!l.weight && !l.item.bulk && l.left > l.item.packSize * 0.15) out[l.item.key] = useUps(w.plan, l.item.key, w, firstOpenDay(week));
     return out;
-  }, [w, week]);
+  }, [w, week, trip]);
   if (!w) return <main className="page" />;
-  const { plan, groceries: g } = w;
+  const { plan } = w;
+  const g = trip?.groceries ?? w.groceries;
 
   if (!plan || !g) {
     return (
@@ -146,15 +148,27 @@ export default function GroceryView() {
     />
   );
 
-  const got = (key: string) => plan.checked.includes(key);
+  const got = (key: string) => plan.checked.includes(key) || !!trip?.next?.checked.includes(key);
+  const tick = (key: string) => (trip ? actions.toggleTrip(week, key, !got(key)) : actions.toggleChecked(week, key));
   const items = g.lines.length + g.other.length;
   const left = g.lines.filter((l) => !got(l.item.key)).length + g.other.filter((o) => !got(o.id)).length;
 
   return (
     <main className="page">
       <WeekPicker week={week} onChange={changeWeek} />
+      {trip && (
+        <section className="trip">
+          <h2>Shop on {dayText(trip.until)}</h2>
+          <p>
+            You&apos;re eating from the house until then. {trip.next
+              ? `This list covers that day through ${dayText(addDays(week, 13))}.`
+              : "This list covers the rest of this week. Plan next week to get it all in one trip."}
+          </p>
+          {!trip.next && <button className="btn btn-main" onClick={() => actions.planWeek(addDays(week, 7))}>Plan next week and add it</button>}
+        </section>
+      )}
       <section className="tally">
-        <p><strong className="num">{money(g.total)}</strong> this week. {left === 0 ? "Everything's in the cart." : `${left} of ${items} things to get.`} Prices are from store listings and what you&apos;ve said you pay. Ones marked &quot;about&quot; are guesses.</p>
+        <p><strong className="num">{money(g.total)}</strong> {trip ? "for this shop" : "this week"}. {left === 0 ? "Everything's in the cart." : `${left} of ${items} things to get.`} Prices are from store listings and what you&apos;ve said you pay. Ones marked &quot;about&quot; are guesses.</p>
       </section>
 
       {([true, false] as const).map((bulk) => {
@@ -177,7 +191,7 @@ export default function GroceryView() {
               {lines.map((l) => (
                 <li key={l.item.key} className={got(l.item.key) ? "got" : ""}>
                   <label>
-                    <input type="checkbox" checked={got(l.item.key)} onChange={() => actions.toggleChecked(week, l.item.key)} />
+                    <input type="checkbox" checked={got(l.item.key)} onChange={() => tick(l.item.key)} />
                     <span className="g-name">
                       <strong>{l.item.name[0].toUpperCase() + l.item.name.slice(1)}</strong>
                       <small>{buyText(l)}</small>
@@ -185,7 +199,7 @@ export default function GroceryView() {
                     <span className="num">{(l.item.guess || l.weight > 0) && "about "}{money(l.cost)}</span>
                   </label>
                   <SplitBar line={l} />
-                  {l.counter > 0 && (
+                  {!trip && l.counter > 0 && (
                     <p className="use-rest">
                       <button className="link" onClick={() => actions.toggleExact(week, l.item.key)}>
                         {l.weight ? `Buy the ${l.item.packLabel} instead` : `Buy just ${amountText(l.item.key, l.counter)}`}
@@ -211,7 +225,7 @@ export default function GroceryView() {
             {g.other.map((o) => (
               <li key={o.id} className={got(o.id) ? "got" : ""}>
                 <label>
-                  <input type="checkbox" checked={got(o.id)} onChange={() => actions.toggleChecked(week, o.id)} />
+                  <input type="checkbox" checked={got(o.id)} onChange={() => tick(o.id)} />
                   <span className="g-name"><strong>{o.text}</strong><small>{o.title}</small></span>
                 </label>
               </li>

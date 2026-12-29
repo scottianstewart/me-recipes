@@ -185,6 +185,7 @@ tortilla-chip|tortilla chips|dry|oz|11|11 oz bag|~3.49|#E9B949|1||
 peanut|roasted peanuts|dry|oz|16|16 oz jar|~3.49|#C99558|1|peanuts|cup=5
 
 breakfast-sausage|Applegate breakfast sausage|frozen|link|10|7 oz box, 10 links|6.99|#A8623F|2|breakfast sausage,breakfast sausage links|each=1
+orange-chicken|Trader Joe's orange chicken|frozen|oz|22|22 oz bag|~5.49|#E8862E|2|orange chicken,mandarin orange chicken|lb=16
 taquito|frozen taquitos|frozen|each|12|16 oz box|4.49|#D9A24E|2|taquitos|
 pepper-onion|frozen peppers and onions|frozen|oz|14|14 oz bag|~2.99|#D05A3A|2||lb=16
 ravioli|cheese ravioli|dairy|oz|10|10 oz pack|3.29|#F0D9A0|2|cheese ravioli,ravioli|lb=16

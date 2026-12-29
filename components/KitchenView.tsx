@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AISLES, CATALOG } from "@/lib/library/catalog";
 import {
-  currentWeek, DAYS_LONG, daysGone, fromKitchen, homePeople, HOUSEHOLD, list, money, stockOn, type FromKitchen, type Slot,
+  addDays, currentWeek, DAYS_LONG, dayText, todayIs, daysGone, fromKitchen, homePeople, HOUSEHOLD, list, money, stockOn, type FromKitchen, type Slot,
 } from "@/lib/planner";
 import { actions, useStore, useWeekPlan, type Swapped } from "@/lib/store";
 import { CloseIcon } from "./Icons";
@@ -41,6 +41,7 @@ export default function KitchenView() {
   const w = useWeekPlan(week);
   const [typed, setTyped] = useState("");
   const [all, setAll] = useState(false);
+  const [until, setUntil] = useState("");
   const [added, setAdded] = useState<(Swapped & { id: string; text: string }) | null>(null);
   const today = daysGone(week) - 1;
 
@@ -100,6 +101,27 @@ export default function KitchenView() {
     <main className="page kitchen">
       <h1 className="title">Kitchen</h1>
       <p className="quiet">Meals for {people} from what you have. Oils, spices and sauces like soy are assumed.</p>
+
+      {plan && (
+        <section className="house">
+          {s.house && s.house.until > todayIs() ? (
+            <>
+              <h2>Eating from the house until {dayText(s.house.until)}</h2>
+              <p>Dinners and lunches before then use only what&apos;s here. <Link href="/">See the week</Link>, or <Link href="/groceries">the shopping list</Link> for that day.</p>
+              <p>
+                <button className="link" onClick={() => actions.eatFromHouse(s.house!.until)}>Pick different meals</button>
+                <button className="link" onClick={() => actions.stopHouse()}>Stop</button>
+              </p>
+            </>
+          ) : today < 6 && (
+            <form onSubmit={(e) => { e.preventDefault(); if (until) actions.eatFromHouse(until); }}>
+              <h2>Skip the store for a few days</h2>
+              <label>Shop next on <input type="date" required min={addDays(week, today + 1)} max={addDays(week, 6)} value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+              <button className="btn">Plan meals from the house</button>
+            </form>
+          )}
+        </section>
+      )}
 
       <h2>Nothing to buy</h2>
       {ready.length ? <ul className="makes">{ready.map(idea)}</ul> : <p className="quiet">Nothing right now. Add what you have below.</p>}

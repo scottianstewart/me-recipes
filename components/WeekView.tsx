@@ -4,10 +4,10 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { searchMeals, timeText, totalMinutes, type Meal } from "@/lib/library";
 import {
-  addDays, breakfastFor, breakfastSwaps, cookFor, currentWeek, DAYS_LONG, homePeople, HOUSEHOLD, kidLunch, kidLunchSwaps, isLocked, isSlow, kidsNeedLunch, lunchPeople, lunchSwaps, money, pickDeltas, sharedOn, SUNDAY, sundayExtra, swapsFor, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel,
+  addDays, breakfastFor, breakfastSwaps, cookFor, currentWeek, DAYS_LONG, dayText, homePeople, HOUSEHOLD, kidLunch, kidLunchSwaps, isLocked, isSlow, kidsNeedLunch, lunchPeople, lunchSwaps, money, pickDeltas, sharedOn, SUNDAY, sundayExtra, swapsFor, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel,
   list, type Lunch, type Slot, type WeekPlan, type Who,
 } from "@/lib/planner";
-import { actions, useStore, useWeekPlan, type Swapped } from "@/lib/store";
+import { actions, useStore, useTrip, useWeekPlan, type Swapped } from "@/lib/store";
 import { useSync } from "@/lib/sync";
 import { Thumb } from "./Bands";
 import { PeopleMark, WHO_LABEL } from "./People";
@@ -135,6 +135,7 @@ export default function WeekView() {
   const [open, setOpen] = useState<{ slot: Slot; day: number } | null>(null);
   const [swapped, setSwapped] = useState<(Swapped & { slot: Slot; day: number }) | null>(null);
   const w = useWeekPlan(week);
+  const trip = useTrip(week);
   const keepers = s ? Object.entries(s.verdicts).filter(([id, v]) => v !== "skip" && s.meals.has(id)).length : 0;
   const isCurrent = week === currentWeek();
   // Another device may have planned it already, so hear from the database first.
@@ -226,9 +227,12 @@ export default function WeekView() {
         <>
           <section className="tally" aria-label="Cost">
             <p>
-              <strong className="num">{money(g.total)}</strong> for all the week&apos;s meals and fruit.{" "}
-              {g.later >= 15 && <>About {money(g.later)} of that is stocked up for later weeks. </>}
-              {g.total - g.later <= WEEKLY_BUDGET ? (
+              <strong className="num">{money((trip?.groceries ?? g).total)}</strong>{" "}
+              {trip ? (
+                <>to spend on {dayText(trip.until)}, {trip.next ? "for the rest of this week and all of next." : "for the rest of this week. Plan next week to add it."} Until then you&apos;re eating from the house. </>
+              ) : <>for all the week&apos;s meals and fruit. </>}
+              {!trip && g.later >= 15 && <>About {money(g.later)} of that is stocked up for later weeks. </>}
+              {trip ? null : g.total - g.later <= WEEKLY_BUDGET ? (
                 <>{g.later >= 15 ? "What you'll eat this week" : "That"} leaves {money(WEEKLY_BUDGET - g.total + (g.later >= 15 ? g.later : 0))} of the week&apos;s {money(WEEKLY_BUDGET)} for anything else.</>
               ) : (
                 <>That&apos;s {money(g.total - g.later - WEEKLY_BUDGET)} over the week&apos;s share of ${MONTHLY_BUDGET}.</>
