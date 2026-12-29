@@ -5,7 +5,7 @@ import { LIBRARY, applyEdit, toggleShortcut, whyHidden, type Edit, type Meal } f
 import { CATALOG } from "@/lib/library/catalog";
 import {
   addDays, buildGroceries, carriedInto, currentWeek, DAYS, daysGone, fillLunches, generatePlan, isLocked, isSlow, keptNights, movedMeals,
-  openLunches, repairLunches, settleWeek, SUNDAY, swapsFor, withMeal,
+  openLunches, repairLunches, settleWeek, SUNDAY, sundayExtra, swapsFor, withMeal,
   type Lunch, type Night, type Slot, type Verdict, type WeekPlan, type Who,
 } from "@/lib/planner";
 
@@ -74,6 +74,17 @@ function slowSundays(s: State): State {
   return { ...s, plans, placed: [...s.placed, "slow-sundays"] };
 }
 
+/** Once, gives Mondays that are already planned the Sunday leftovers. */
+function mondayLeftovers(s: State): State {
+  if (s.placed.includes("monday-leftovers") || !Object.keys(s.plans).length) return s;
+  const plans = { ...s.plans };
+  for (const week of Object.keys(plans).filter((w) => w >= currentWeek() && !daysGone(w))) {
+    const plan = plans[week];
+    if (plan.lunches?.[0] && !isLocked(plan, "lunch", 0) && inputsFor(s, week).lastSunday) plans[week] = withMeal(plan, "lunch", 0, { left: true });
+  }
+  return { ...s, plans, placed: [...s.placed, "monday-leftovers"] };
+}
+
 /** Keeps every week from now on with lunches that still make sense. Past weeks stay as they were. */
 function addLunches(s: State): State {
   const plans = { ...s.plans };
@@ -82,7 +93,7 @@ function addLunches(s: State): State {
   return { ...s, plans };
 }
 
-const tidy = (saved: Partial<State>): State => addLunches(slowSundays(placeAlready(replaceNever(dropMissing({ ...EMPTY, ...saved })))));
+const tidy = (saved: Partial<State>): State => addLunches(mondayLeftovers(slowSundays(placeAlready(replaceNever(dropMissing({ ...EMPTY, ...saved }))))));
 
 export function read(): State {
   if (state) return state;
@@ -154,7 +165,8 @@ function inputsFor(s: State, week: string) {
     })
   );
   const lastLunches = new Set((s.plans[addDays(week, -7)]?.lunches ?? []).flatMap((l) => (l && !l.left ? [l.meal] : [])));
-  return { meals, verdicts, carried: carriedInto(week, s.plans, meals, verdicts), recent: recentTo(week, s.plans), lastLunches, pastaMost: s.pastaMost };
+  return { meals, verdicts, carried: carriedInto(week, s.plans, meals, verdicts), recent: recentTo(week, s.plans), lastLunches,
+    lastSunday: sundayExtra(s.plans[addDays(week, -7)], meals), pastaMost: s.pastaMost };
 }
 
 /** Swaps never-wanted dinners out of this week and any later ones. Past weeks stay as they were. */
@@ -215,8 +227,19 @@ function withWho(s: State, plan: WeekPlan, day: number, who: Who): WeekPlan {
 
 const savePlan = (s: State, plan: WeekPlan) => {
   const next = plan.weekStart >= currentWeek() ? repairLunches(plan, inputsFor(s, plan.weekStart)) : plan;
-  return { plans: { ...s.plans, [plan.weekStart]: next } };
+  return { plans: withNextMonday(s, { ...s.plans, [plan.weekStart]: next }, plan.weekStart) };
 };
+
+/** Next Monday's lunch may be this Sunday's leftovers, so it's checked again when a week changes. */
+function withNextMonday(s: State, plans: State["plans"], week: string): State["plans"] {
+  const after = addDays(week, 7);
+  const next = plans[after];
+  if (!next || after < currentWeek()) return plans;
+  const inputs = inputsFor({ ...s, plans }, after);
+  // A lunch picked by hand is locked, so anything else can make way for leftovers until that week starts.
+  const free = next.lunches?.[0] && !isLocked(next, "lunch", 0) && !next.checked.length && !daysGone(after);
+  return { ...plans, [after]: repairLunches(free && inputs.lastSunday ? withMeal(next, "lunch", 0, { left: true }) : next, inputs) };
+}
 
 export const actions = {
   setVerdict: (id: string, v: Verdict | null) =>
@@ -306,13 +329,13 @@ export const actions = {
     let plan = put;
     let saved = 0;
     if (week >= currentWeek()) ({ plan, saved } = settleWeek(before, put, inputsFor(s, week), daysGone(week)));
-    update(() => ({ plans: { ...s.plans, [week]: plan } }));
+    update(() => ({ plans: withNextMonday(s, { ...s.plans, [week]: plan }, week) }));
     return { before, moved: movedMeals(before, plan).filter((m) => m.slot !== slot || m.day !== day), saved };
   },
 
   /** Puts the meals back as they were. Anything ticked since stays ticked. */
   undoSwap: (week: string, { nights, lunches, breakfasts, kidLunches, locked }: WeekPlan) =>
-    update((s) => ({ plans: { ...s.plans, [week]: { ...s.plans[week], nights, lunches, breakfasts, kidLunches, locked } } })),
+    update((s) => ({ plans: withNextMonday(s, { ...s.plans, [week]: { ...s.plans[week], nights, lunches, breakfasts, kidLunches, locked } }, week) })),
 
   toggleLock: (week: string, slot: Slot, day: number) =>
     update((s) => ({ plans: { ...s.plans, [week]: withLock(s.plans[week], slot, day, !isLocked(s.plans[week], slot, day)) } })),

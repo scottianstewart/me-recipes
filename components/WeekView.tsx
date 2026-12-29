@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { searchMeals, timeText, totalMinutes, type Meal } from "@/lib/library";
 import {
-  addDays, breakfastFor, breakfastSwaps, cookFor, currentWeek, DAYS_LONG, homePeople, HOUSEHOLD, kidLunch, kidLunchSwaps, isLocked, isSlow, kidsNeedLunch, lunchPeople, lunchSwaps, money, pickDeltas, sharedOn, swapsFor, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel,
+  addDays, breakfastFor, breakfastSwaps, cookFor, currentWeek, DAYS_LONG, homePeople, HOUSEHOLD, kidLunch, kidLunchSwaps, isLocked, isSlow, kidsNeedLunch, lunchPeople, lunchSwaps, money, pickDeltas, sharedOn, SUNDAY, sundayExtra, swapsFor, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel,
   type Lunch, type Slot, type WeekPlan, type Who,
 } from "@/lib/planner";
 import { actions, useStore, useWeekPlan, type Swapped } from "@/lib/store";
@@ -159,7 +159,7 @@ export default function WeekView() {
       }));
     if (slot === "lunch")
       return lunchSwaps(w.plan, day, w).map(({ lunch, delta }) => ({
-        key: lunch.left ? "left" : lunch.meal, title: lunch.left ? `Leftovers from ${DAYS_LONG[day - 1]}` : title(lunch.meal), delta, pick: lunch,
+        key: lunch.left ? "left" : lunch.meal, title: lunch.left ? `Leftovers from ${DAYS_LONG[(day + 6) % 7]}` : title(lunch.meal), delta, pick: lunch,
       }));
     return (slot === "kids" ? kidLunchSwaps : breakfastSwaps)(w.plan, day, w).map((o) => ({ key: o.meal, title: title(o.meal), delta: o.delta, pick: [o.meal] }));
   }, [w, open]);
@@ -294,7 +294,7 @@ export default function WeekView() {
                     const id = slot === "breakfast" ? breakfastFor(plan, day, w.meals, w.verdicts)
                       : slot === "kids" ? kidLunch(plan, day, w.meals, w.verdicts)
                       : lunch && !lunch.left ? lunch.meal : null;
-                    const from = slot === "lunch" && lunch?.left ? w.meals.get(plan.nights[day - 1]?.meals[0]) : undefined;
+                    const from = slot === "lunch" && lunch?.left ? (day ? w.meals.get(plan.nights[day - 1].meals[0]) : w.lastSunday ?? undefined) : undefined;
                     const m = w.meals.get(id ?? "");
                     const people = slot === "breakfast" ? homePeople(plan, day) : slot === "kids" ? HOUSEHOLD.kids : lunchPeople();
                     return (
@@ -329,6 +329,7 @@ export default function WeekView() {
                             {timeText(totalMinutes(m))}
                             {isSlow(m) && `, start by ${startBy(totalMinutes(m))} to eat at 6`}
                             {(i === 0 && plan.lunches?.[day + 1]?.left) ? `, cook for ${cookFor(plan, day, i, m)} to cover lunch` : ""}
+                            {day === SUNDAY && sundayExtra(plan, w.meals) && `. Makes ${cookFor(plan, day, i, m)}, so save two for Monday\u2019s lunch`}
                           </small>
                         </span>
                       </Link>

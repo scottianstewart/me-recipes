@@ -303,7 +303,7 @@ function spend(need: Amounts, carried: Amounts, bought: Amounts = {}): number {
     const n = packs(c, need[key] - (carried[key] ?? 0));
     if (!n) continue;
     const unused = Math.max(0, (carried[key] ?? 0) + n * c.packSize - need[key]) / c.packSize;
-    sum += c.price * (n + unused * (c.bulk ? -0.9 : c.keeps ? -0.6 : 0.8));
+    sum += c.price * (n + unused * (c.bulk ? -WORTH.bulk : c.keeps ? -WORTH.keeps : SPOILS));
   }
   return sum;
 }
@@ -377,8 +377,18 @@ interface PlanInput {
 
 export const SUNDAY = 6;
 
+/** Dollars a beef roast has to make up before it beats chicken or pork, to keep the month on budget. */
+const BEEF_SUNDAY = 15;
+
+/** What a leftover package is worth to the plan, as a share of its price. Kept low so the month doesn't fill up with big packs. */
+const WORTH = { bulk: 0.3, keeps: 0.6 };
+/** Fresh leftovers count for more than they cost, since they also end up in the bin. */
+const SPOILS = 1.3;
+
 /** A Sunday kind of dinner, that sits in the oven or slow cooker for hours. Your own long ones count too. */
 export const isSlow = (m?: Meal) => !!m && m.cook >= 150 && (m.tags.includes("sunday") || !!m.custom) && !notDinner(m);
+
+const sundayBeef = (day: number, meal: Meal) => (day === SUNDAY && protein(meal) === "beef" ? BEEF_SUNDAY : 0);
 
 /** Every dish, or pair of dishes, that could go on a night for these people. */
 function choicesFor(who: Who, meals: Map<string, Meal>, verdicts: Verdicts, day: number, recent: Set<string>): string[][] {
@@ -407,6 +417,7 @@ export function generatePlan(input: PlanInput): WeekPlan {
   const random = rng(seed);
   const now = new Set(start?.flatMap((n) => n.meals));
   const taste = new Map([...meals.keys()].map((id) => [id, start ? (now.has(id) ? 0 : 1) : random() * 4]));
+  const beefy = (day: number, id: string) => sundayBeef(day, meals.get(id)!);
   const choices = who.map((w, day) => choicesFor(w, meals, verdicts, day, recent));
   const blank = (): Night[] => who.map((w, i) => keep[i] ?? { who: w, meals: [] });
   let best = blank();
@@ -431,7 +442,7 @@ export function generatePlan(input: PlanInput): WeekPlan {
           if (option.some((id) => used.has(id))) continue;
           night.meals = option;
           option.forEach((id, n) => addMeal(need, meals.get(id)!, servingsFor(night, n, meals.get(id))));
-          const s = spend(need, carried, bought) + sameness(nights, meals, recent, pastaMost) + option.reduce((t, id) => t + taste.get(id)!, 0);
+          const s = spend(need, carried, bought) + sameness(nights, meals, recent, pastaMost) + option.reduce((t, id) => t + taste.get(id)! + beefy(i, id), 0);
           option.forEach((id, n) => addMeal(need, meals.get(id)!, servingsFor(night, n, meals.get(id)), -1));
           if (s < pickScore) { pickScore = s; pick = option; }
         }
@@ -468,7 +479,7 @@ export function swapsFor(plan: WeekPlan, day: number, input: Omit<PlanInput, "wh
     .map((option) => {
       const nights = plan.nights.map((n, i) => (i === day ? { who: n.who, meals: option } : n));
       const g = buildGroceries({ ...plan, nights }, meals, carried, verdicts);
-      return { meals: option, delta: g.total - total, shares: sharedOn(g, day), rank: g.total + sameness(nights, meals, recent, pastaMost) };
+      return { meals: option, delta: g.total - total, shares: sharedOn(g, day), rank: g.total + sameness(nights, meals, recent, pastaMost) + sundayBeef(day, meals.get(option[0])!) };
     })
     .sort((a, b) => a.rank - b.rank)
     .slice(0, count)
@@ -558,11 +569,19 @@ export function sharedOn(g: Groceries, day: number): string[] {
 /** Fish, noodle soup and folded tortillas don't make good leftovers. */
 const reheats = (m?: Meal) => !!m && !m.tags.includes("seafood") && !/quesadilla|burrito|ramen/i.test(m.title);
 
-const canUseLeftovers = (plan: WeekPlan, day: number, meals: Map<string, Meal>) =>
-  day > 0 && reheats(meals.get(plan.nights[day - 1].meals[0]));
+/** The Sunday dinner, when its smallest batch leaves enough for the adults' lunch on Monday. */
+export function sundayExtra(plan: WeekPlan | undefined, meals: Map<string, Meal>): Meal | null {
+  const night = plan?.nights[SUNDAY];
+  const meal = night && night.meals.length === 1 ? meals.get(night.meals[0]) : undefined;
+  return night && meal && reheats(meal) && servingsFor(night, 0, meal) - peopleFor(night.who) >= lunchPeople() ? meal : null;
+}
 
-function lunchOptions(plan: WeekPlan, day: number, meals: Map<string, Meal>, verdicts: Verdicts): Lunch[] {
-  const out: Lunch[] = canUseLeftovers(plan, day, meals) ? [{ left: true }] : [];
+const canUseLeftovers = (plan: WeekPlan, day: number, { meals, lastSunday }: Pick<LunchInput, "meals" | "lastSunday">) =>
+  day > 0 ? reheats(meals.get(plan.nights[day - 1].meals[0])) : !!lastSunday;
+
+function lunchOptions(plan: WeekPlan, day: number, input: LunchInput): Lunch[] {
+  const { meals, verdicts } = input;
+  const out: Lunch[] = canUseLeftovers(plan, day, input) ? [{ left: true }] : [];
   for (const m of meals.values()) {
     const v = verdicts[m.id];
     // Lunches are simple enough to offer before they're sorted. Dinners that work as lunch need a yes.
@@ -597,6 +616,8 @@ const nudge = (text: string) => {
 };
 
 type LunchInput = Pick<PlanInput, "meals" | "verdicts" | "carried"> & {
+  /** Last week's Sunday dinner, if there's enough left for Monday. */
+  lastSunday?: Meal | null;
   /** Lunches from the week before, so sandwiches take turns. */
   lastLunches?: Set<string>;
   /** Changes which lunches get favored, for asking again. */
@@ -617,6 +638,8 @@ export function fillLunches(plan: WeekPlan, input: LunchInput, days = [0, 1, 2, 
     let p = 0;
     lunches.forEach((l, d) => {
       if (!l) { p += 100; return; }
+      // Sunday's extra is already cooked, so eat it first.
+      if (d === 0 && l.left) p -= 5;
       if (settle && days.includes(d) && !sameLunch(l, plan.lunches?.[d])) p += 1;
       const id = l.left ? "left" : l.meal;
       times[id] = (times[id] ?? 0) + 1;
@@ -633,7 +656,7 @@ export function fillLunches(plan: WeekPlan, input: LunchInput, days = [0, 1, 2, 
     for (const d of days) {
       let pick = lunches[d];
       let best = score();
-      for (const o of lunchOptions(plan, d, meals, verdicts)) {
+      for (const o of lunchOptions(plan, d, input)) {
         lunches[d] = o;
         const s = score();
         if (s < best - 0.001) { best = s; pick = o; }
@@ -648,7 +671,7 @@ export function fillLunches(plan: WeekPlan, input: LunchInput, days = [0, 1, 2, 
 export function repairLunches(plan: WeekPlan, input: LunchInput): WeekPlan {
   if (!plan.lunches) return fillLunches(plan, input);
   const broken = plan.lunches.flatMap((l, d) =>
-    l && (l.left ? !canUseLeftovers(plan, d, input.meals) : !input.meals.has(l.meal)) ? [d] : []
+    l && (l.left ? !canUseLeftovers(plan, d, input) : !input.meals.has(l.meal)) ? [d] : []
   );
   return broken.length ? fillLunches(plan, input, broken) : plan;
 }
@@ -658,7 +681,7 @@ export function lunchSwaps(plan: WeekPlan, day: number, input: LunchInput): { lu
   const { meals, verdicts, carried } = input;
   const total = buildGroceries(plan, meals, carried, verdicts).total;
   const now = plan.lunches?.[day];
-  return lunchOptions(plan, day, meals, verdicts)
+  return lunchOptions(plan, day, input)
     .filter((o) => !now || (o.left ? !now.left : now.left || now.meal !== o.meal))
     .map((lunch) => {
       const lunches = plan.nights.map((_, d) => (d === day ? lunch : plan.lunches?.[d] ?? null));
