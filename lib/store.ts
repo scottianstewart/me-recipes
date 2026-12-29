@@ -111,6 +111,29 @@ function untilJanuary2(s: State): State {
   return todayIs() < "2027-01-02" ? eatIn(next, "2027-01-02") : next;
 }
 
+/** The days until the January 2 shop, as agreed. */
+const AGREED: { day: number; breakfast: string | null; lunch?: Lunch; dinner: string }[] = [
+  { day: 1, breakfast: null, dinner: "creamy-buldak-with-egg-and-cheese" },
+  { day: 2, breakfast: "parmesan-scrambled-eggs", lunch: { meal: "salami-cheese-and-crackers" }, dinner: "orange-chicken-and-rice" },
+  { day: 3, breakfast: null, lunch: { left: true }, dinner: "japanese-barbecue-meatball-bowls" },
+  { day: 4, breakfast: null, lunch: { meal: "creamy-buldak-with-egg-and-cheese" }, dinner: "udon-soup-with-egg-and-vegetables" },
+];
+
+/** Once, puts those meals in, over anything that was locked. */
+function agreedDays(s: State): State {
+  const week = "2026-12-28";
+  if (s.placed.includes("agreed-december-29") || !s.plans[week]) return s;
+  let plan = s.plans[week];
+  for (const { day, breakfast, lunch, dinner } of AGREED) {
+    if (addDays(week, day) < todayIs()) continue;
+    const nights = plan.nights.map((n, d) => (d === day ? { who: n.who === "out" ? ("adults" as const) : n.who, meals: [dinner] } : n));
+    plan = withLock({ ...plan, nights, breakfasts: { ...plan.breakfasts, [day]: breakfast } }, "dinner", day, true);
+    if (lunch) plan = withLock(withMeal(plan, "lunch", day, lunch), "lunch", day, true);
+  }
+  const house = todayIs() < "2027-01-02" ? { from: s.house?.from ?? "2026-12-29", until: "2027-01-02" } : s.house;
+  return { ...s, house, plans: { ...s.plans, [week]: plan }, placed: [...s.placed, "agreed-december-29"] };
+}
+
 /** Once, gives the Sundays already planned something slow. */
 function slowSundays(s: State): State {
   if (s.placed.includes("slow-sundays") || !Object.keys(s.plans).length) return s;
@@ -145,7 +168,7 @@ function addLunches(s: State): State {
   return { ...s, plans };
 }
 
-const tidy = (saved: Partial<State>): State => addLunches(mondayLeftovers(slowSundays(placeAlready(untilJanuary2(replaceNever(fromPhotos(dropMissing({ ...EMPTY, ...saved }))))))));
+const tidy = (saved: Partial<State>): State => addLunches(mondayLeftovers(slowSundays(placeAlready(agreedDays(untilJanuary2(replaceNever(fromPhotos(dropMissing({ ...EMPTY, ...saved })))))))));
 
 export function read(): State {
   if (state) return state;
