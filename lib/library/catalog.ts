@@ -70,6 +70,7 @@ pepperoni|pepperoni|meat|oz|5|5 oz pack|3.99|#A8322A|1||cup=6
 smoked-sausage|smoked sausage|meat|oz|13|13 oz rope|~5.49|#9C4632|1|kielbasa,andouille|lb=16
 bacon|bacon|meat|slice|64|4 x 1 lb packs|~21.49|#C2553F|2||oz=1
 deli-turkey|sliced deli turkey|meat|oz|8|1 pack|5.99|#D9A08E|0||lb=16
+salami|salami|meat|oz|8|8 oz pack|~5.99|#A33B3B|2|genoa salami,hard salami|lb=16
 deli-ham|sliced deli ham|meat|oz|8|1 pack|4.99|#E58F8B|0||lb=16
 ham|ham steak|meat|oz|8|8 oz steak|~4.99|#E58F8B|1|ham|cup=5,lb=16
 beef-chuck|beef chuck|meat|lb|3|3 lb roast at $7.95 a lb|~23.85|#8E2F2B|2|stew beef,stewing beef,chuck roast|oz=0.0625
@@ -112,6 +113,7 @@ chickpea|chickpeas|cans|can|1|15.5 oz can|1.19|#DDBB7D|2|garbanzo beans|cup=0.65
 diced-tomato|diced tomatoes|cans|can|8|8 x 14.5 oz cans, organic|6.97|#D94B36|2||
 whole-tomato|whole peeled tomatoes|cans|can|6|3 x 28 oz San Marzano|~12.99|#D2432F|2|whole tomatoes,san marzano tomatoes|
 rotel|diced tomatoes with green chiles|cans|can|1|14.5 oz can|1.99|#D9583A|2|rotel|
+japanese-bbq|Japanese barbecue sauce|cans|cup|2|17 oz bottle|~7.99|#5A2E1B|1|japanese bbq sauce|tbsp=0.0625
 pizza-sauce|pizza sauce|cans|jar|1|1 jar|1.99|#C23B28|2||
 miso|white miso paste|cans|tbsp|8.5|5.3 oz tub|2.99|#D8B36A|1|miso,miso paste|cup=16
 oyster-sauce|oyster sauce|cans|tbsp|17|9 oz bottle|~3.99|#3E2A20|1||cup=16
@@ -166,6 +168,8 @@ penne|penne|dry|oz|17.6|1 bag|1.93|#F0CC74|1|pasta|lb=16
 elbow|elbow macaroni|dry|oz|17.6|1 bag|1.93|#F3CF70|1|macaroni|lb=16,cup=4
 egg-noodle|egg noodles|dry|oz|12|12 oz bag|~2.49|#F2CF66|1||lb=16
 orzo|orzo|dry|oz|16|1 lb bronze-cut|3.00|#F1DDA0|1||cup=7,lb=16
+udon|udon noodles|dry|oz|9.5|9.5 oz pack|~3.49|#EFE3C8|1|udon|
+buldak|Buldak ramen|dry|pack|5|5 packs|~7.99|#E58A8A|1|buldak,spicy ramen|each=1
 ramen|rice ramen noodles|dry|cake|12|12 cakes, Lotus Foods|9.34|#F0D68C|1|ramen noodles,instant ramen noodles|each=1,pack=1
 seaweed|seaweed snacks|dry|pack|20|20 small packs, gimMe|11.24|#3F5B45|1|roasted seaweed,seaweed snack|each=1
 cracker|crackers|dry|oz|61|18 sleeves of Ritz|9.51|#DDB06B|1|ritz crackers|
@@ -189,6 +193,7 @@ pea|frozen peas|frozen|cup|3.5|16 oz bag|1.99|#6DB04E|2|peas|
 corn|frozen corn|frozen|cup|3.5|16 oz bag|2.29|#F8CC3A|2|corn,corn kernels|can=1.5
 frozen-broccoli|frozen broccoli florets|frozen|oz|12|12 oz bag|~2.49|#3F7D3A|2|frozen broccoli|lb=16
 frozen-green-bean|frozen green beans|frozen|oz|24|24 oz bag|2.49|#5E9E4C|2||lb=16
+frozen-veg|frozen mixed vegetables|frozen|oz|12|12 oz bag|~2.49|#8FA94A|2|frozen vegetables,mixed vegetables|lb=16
 pea-carrot|frozen peas and carrots|frozen|oz|12|12 oz bag|~2.49|#C99A3A|2|peas and carrots|lb=16
 edamame|frozen shelled edamame|frozen|cup|2|10 oz bag|~2.99|#86BF5A|2||
 
@@ -221,6 +226,7 @@ basil|dried basil|staple|tsp|0||0||1|basil|
 dried-parsley|dried parsley|staple|tsp|0||0||1||
 cornmeal|cornmeal|staple|tbsp|0||0||1||
 broth|broth (Better Than Bouillon)|staple|cup|0||0||1|broth,chicken or vegetable broth,chicken broth,vegetable broth,beef broth,chicken stock,vegetable stock,beef stock|
+worcestershire|Worcestershire sauce|staple|tsp|0||0||1||tbsp=3
 soy|soy sauce|staple|tbsp|0||0||1||
 balsamic|balsamic vinegar|staple|tbsp|0||0||1||
 vinegar|rice or cider vinegar|staple|tbsp|0||0||1|vinegar,rice vinegar,cider vinegar,red wine vinegar|

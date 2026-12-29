@@ -6,7 +6,7 @@ import { CATALOG } from "@/lib/library/catalog";
 import {
   addDays, buildGroceries, carriedInto, currentWeek, DAYS, daysGone, fillLunches, generatePlan, isLocked, isSlow, keptNights, movedMeals,
   openLunches, repairLunches, settleWeek, SUNDAY, sundayExtra, swapsFor, withMeal,
-  type Lunch, type Night, type Slot, type Verdict, type WeekPlan, type Who,
+  todayIs, type Lunch, type Night, type Pantry, type Slot, type Verdict, type WeekPlan, type Who,
 } from "@/lib/planner";
 
 /** Everything the app remembers. Kept in this browser, and shared through the database by lib/sync.ts. */
@@ -24,10 +24,12 @@ export interface State {
   cooked: { id: string; at: string; note: string }[];
   /** One-time changes already made to this browser's plans, so undoing them sticks. */
   placed: string[];
+  /** Food counted at home. */
+  pantry: Pantry;
 }
 
 const KEY = "my-recipes:v1";
-export const EMPTY: State = { verdicts: {}, plans: {}, custom: [], edits: {}, never: ["mushrooms", "scallops"], most: 8, pastaMost: 7, cooked: [], placed: [] };
+export const EMPTY: State = { verdicts: {}, plans: {}, custom: [], edits: {}, never: ["mushrooms", "scallops"], most: 8, pastaMost: 7, cooked: [], placed: [], pantry: {} };
 
 let state: State | null = null;
 const listeners = new Set<() => void>();
@@ -57,6 +59,19 @@ function placeAlready(s: State): State {
     s = { ...s, placed: [...s.placed, id], plans: { ...s.plans, [week]: { ...plan, nights } } };
   }
   return s;
+}
+
+/** What the fridge and cupboard photos showed on December 29. Amounts are by eye, and rice is split between the two kinds recipes ask for. */
+const PHOTOS: Record<string, number> = {
+  salami: 24, meatballs: 16, "frozen-veg": 12, milk: 5, cream: 1, egg: 2, parmesan: 4, mozzarella: 6, cheddar: 4, carrot: 6, apple: 1, orange: 1,
+  jam: 2, pepperoncini: 10, "japanese-bbq": 1.5, "bbq-sauce": 0.5, "coconut-milk": 2, lentil: 2, rice: 5, "short-rice": 3, udon: 9.5, buldak: 5,
+  yeast: 6, seaweed: 4, cracker: 10, "pb-pretzel": 8,
+};
+
+function fromPhotos(s: State): State {
+  if (s.placed.includes("kitchen-photos") || !Object.keys(s.plans).length) return s;
+  const seen = Object.fromEntries(Object.entries(PHOTOS).map(([key, qty]) => [key, { qty, on: "2026-12-29" }]));
+  return { ...s, pantry: { ...seen, ...s.pantry }, placed: [...s.placed, "kitchen-photos"] };
 }
 
 /** Once, gives the Sundays already planned something slow. */
@@ -93,7 +108,7 @@ function addLunches(s: State): State {
   return { ...s, plans };
 }
 
-const tidy = (saved: Partial<State>): State => addLunches(mondayLeftovers(slowSundays(placeAlready(replaceNever(dropMissing({ ...EMPTY, ...saved }))))));
+const tidy = (saved: Partial<State>): State => addLunches(mondayLeftovers(slowSundays(placeAlready(replaceNever(fromPhotos(dropMissing({ ...EMPTY, ...saved })))))));
 
 export function read(): State {
   if (state) return state;
@@ -165,7 +180,7 @@ function inputsFor(s: State, week: string) {
     })
   );
   const lastLunches = new Set((s.plans[addDays(week, -7)]?.lunches ?? []).flatMap((l) => (l && !l.left ? [l.meal] : [])));
-  return { meals, verdicts, carried: carriedInto(week, s.plans, meals, verdicts), recent: recentTo(week, s.plans), lastLunches,
+  return { meals, verdicts, carried: carriedInto(week, s.plans, meals, verdicts, s.pantry), recent: recentTo(week, s.plans), lastLunches,
     lastSunday: sundayExtra(s.plans[addDays(week, -7)], meals), pastaMost: s.pastaMost };
 }
 
@@ -372,6 +387,17 @@ export const actions = {
       return savePlan(s, { ...plan, nights: plan.nights.map((n, i) => (i === day ? { ...n, have } : n)) });
     }),
 
+  /** Says how much of something is at home right now. */
+  setPantry: (key: string, qty: number) =>
+    update((s) => {
+      const pantry = { ...s.pantry, [key]: { qty: Math.max(0, qty), on: todayIs() } };
+      const week = currentWeek();
+      const plan = s.plans[week];
+      // The count includes anything bought this week, so its tick would count it twice.
+      if (!plan?.checked.includes(key)) return { pantry };
+      return { pantry, plans: { ...s.plans, [week]: { ...plan, checked: plan.checked.filter((k) => k !== key) } } };
+    }),
+
   toggleChecked: (week: string, key: string) =>
     update((s) => {
       const plan = s.plans[week];
@@ -410,5 +436,5 @@ export function useWeekPlan(week: string) {
     const inputs = inputsFor(s, week);
     return { ...inputs, plan, groceries: plan ? buildGroceries(plan, inputs.meals, inputs.carried, inputs.verdicts) : null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s?.plans, s?.verdicts, s?.custom, s?.edits, s?.never, s?.most, s?.pastaMost, week]);
+  }, [s?.plans, s?.verdicts, s?.custom, s?.edits, s?.never, s?.most, s?.pastaMost, s?.pantry, week]);
 }

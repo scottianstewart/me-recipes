@@ -223,7 +223,7 @@ export default function GroceryView() {
       {g.onHand.length > 0 && (
         <section className="aisle">
           <h2>Already at home</h2>
-          <p className="quiet">Bought already, so check it&apos;s still there.</p>
+          <p className="quiet">From what you bought or counted. If something&apos;s gone, <Link href="/kitchen">fix it in Kitchen</Link>.</p>
           <ul>
             {g.onHand.map((l) => (
               <li key={l.item.key}>

@@ -57,6 +57,8 @@ export function currentWeek(now = new Date()): string {
   return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
 }
 
+export const todayIs = () => iso(new Date());
+
 /** How many of a week's days are today or earlier. Their meals are eaten or under way. */
 export const daysGone = (week: string, today = iso(new Date())) => [0, 1, 2, 3, 4, 5, 6].filter((d) => addDays(week, d) <= today).length;
 
@@ -147,6 +149,9 @@ const quarters = (lb: number) => (lb <= 0.001 ? 0 : Math.max(1, Math.ceil(lb * 4
 
 // The small allowance stops 8.02 oz from asking for a second 8 oz block.
 const packs = (c: CatalogItem, need: number) => (need <= 0.001 ? 0 : Math.max(1, Math.ceil(need / c.packSize - 0.04)));
+
+/** What someone counted at home, and the day they looked. */
+export type Pantry = Record<string, { qty: number; on: string }>;
 
 export interface GroceryUse {
   day: number;
@@ -257,19 +262,79 @@ export function buildGroceries(plan: WeekPlan, meals: Map<string, Meal>, carried
  * What should still be in the kitchen at the start of a week. Only counts things
  * that were ticked off as bought and that keep, so a plan nobody shopped adds nothing.
  */
-export function carriedInto(weekStart: string, plans: Record<string, WeekPlan>, meals: Map<string, Meal>, verdicts: Verdicts = {}): Amounts {
+export function carriedInto(
+  weekStart: string, plans: Record<string, WeekPlan>, meals: Map<string, Meal>, verdicts: Verdicts = {}, pantry: Pantry = {}
+): Amounts {
+  // Someone looked and counted, so that beats what the plans would guess.
+  const counted = (week: string, have: Amounts): Amounts => {
+    const seen = Object.entries(pantry).filter(([key, p]) => CATALOG[key] && p.on >= week && p.on < addDays(week, 7));
+    if (!seen.length) return have;
+    const plan = plans[week];
+    const g = plan ? buildGroceries(plan, meals, {}, verdicts) : null;
+    const next = { ...have };
+    // Earlier days had already eaten their share by then, so it's added back for the week's sums to take off.
+    for (const [key, p] of seen) next[key] = p.qty + eatenBy(g, key, daysBetween(week, p.on));
+    return next;
+  };
   let have: Amounts = {};
   for (let back = 52; back >= 1; back--) {
-    const plan = plans[addDays(weekStart, -7 * back)];
-    if (!plan) continue;
+    const week = addDays(weekStart, -7 * back);
+    const plan = plans[week];
+    have = counted(week, have);
+    if (!plan) { have = lasting(have); continue; }
     const { lines, onHand } = buildGroceries(plan, meals, have, verdicts);
     const next: Amounts = { ...have };
     for (const l of onHand) next[l.item.key] = l.left;
     for (const l of lines) next[l.item.key] = plan.checked.includes(l.item.key) ? l.left : 0;
-    have = Object.fromEntries(Object.entries(next).filter(([k, v]) => CATALOG[k].keeps && v > CATALOG[k].packSize * (CATALOG[k].bulk ? 0.01 : 0.05)));
+    have = lasting(next);
   }
-  return have;
+  return counted(weekStart, have);
 }
+
+const lasting = (have: Amounts): Amounts =>
+  Object.fromEntries(Object.entries(have).filter(([k, v]) => CATALOG[k].keeps && v > CATALOG[k].packSize * (CATALOG[k].bulk ? 0.01 : 0.05)));
+
+/** How much of something the plan had used before a day. */
+function eatenBy(g: Groceries | null, key: string, day: number): number {
+  const line = g && [...g.lines, ...g.onHand].find((l) => l.item.key === key);
+  return line ? line.uses.reduce((s, u) => s + (u.day === ALL_WEEK ? (u.qty * day) / 7 : u.day < day ? u.qty : 0), 0) : 0;
+}
+
+/** What's in the kitchen on a day of the week, going by what was counted, ticked and planned. */
+export function stockOn(plan: WeekPlan | null, g: Groceries | null, carried: Amounts, day: number): Amounts {
+  const have = { ...carried };
+  if (plan && g)
+    for (const l of [...g.lines, ...g.onHand]) {
+      const { key, packSize } = l.item;
+      have[key] = Math.max(0, l.onHand + (plan.checked.includes(key) ? l.weight || l.buy * packSize : 0) - eatenBy(g, key, day));
+    }
+  return Object.fromEntries(Object.entries(have).filter(([key, qty]) => qty > CATALOG[key].packSize * 0.005));
+}
+
+export interface FromKitchen { meal: Meal; uses: string[]; missing: { name: string; cost: number }[]; cost: number }
+
+/** Dinners and lunches you could make now, with at most two things to buy. */
+export function fromKitchen(meals: Map<string, Meal>, verdicts: Verdicts, stock: Amounts, people: number): FromKitchen[] {
+  const found: (FromKitchen & { worth: number })[] = [];
+  for (const meal of meals.values()) {
+    if (verdicts[meal.id] === "skip" || meal.tags.includes("breakfast") || meal.tags.includes("kid-lunch")) continue;
+    const need: Amounts = {};
+    addMeal(need, meal, Math.max(people, meal.batch ?? 1));
+    const missing = meal.lines.flatMap((l) => (l.key || !l.raw ? [] : [{ name: l.raw.item, cost: 0 }]));
+    const uses: string[] = [];
+    let worth = 0;
+    for (const [key, qty] of Object.entries(need)) {
+      const c = CATALOG[key];
+      const n = packs(c, qty - (stock[key] ?? 0));
+      if (n) missing.push({ name: c.name, cost: n * c.price });
+      else { uses.push(key); worth += (qty / c.packSize) * c.price * (c.keeps ? 1 : 2); }
+    }
+    if (uses.length && missing.length <= 2) found.push({ meal, uses, missing, cost: missing.reduce((s, m) => s + m.cost, 0), worth });
+  }
+  return found.sort((a, b) => a.missing.length - b.missing.length || b.worth - a.worth);
+}
+
+const daysBetween = (a: string, b: string) => DAYS.findIndex((_, d) => addDays(a, d) === b);
 
 /* ---------- Choosing dinners ---------- */
 
@@ -815,6 +880,10 @@ export function storeCost(meal: Meal, people: number): number {
 }
 
 /* ---------- Text ---------- */
+
+/** Joins words the way you'd say them. */
+export const list = (names: string[]) =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
 export const money = (n: number) => `$${n.toFixed(2)}`;
 

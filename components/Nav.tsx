@@ -7,6 +7,7 @@ import { useStore } from "@/lib/store";
 const LINKS = [
   { href: "/", label: "Week" },
   { href: "/groceries", label: "Groceries" },
+  { href: "/kitchen", label: "Kitchen" },
   { href: "/sort", label: "Sort" },
   { href: "/recipes", label: "Recipes" },
 ];

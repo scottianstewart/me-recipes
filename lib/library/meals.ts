@@ -569,6 +569,72 @@ breakfast-sausage 8 (2 each); egg 6; bread 4 (toasted); butter 2; salt 0.25; pep
 - Beat the eggs with the salt and pepper. Melt half the butter over medium-low heat and stir the eggs until no liquid is left.
 - Toast the bread and spread on the rest of the butter.
 
+# Swedish meatballs with rice | 10 | 20 | 4 | comfort, quick
+Frozen meatballs in a cream gravy. The rice is our side. The source serves it over mashed potatoes or egg noodles.
+@ My Kitchen Dream | https://mykitchendream.com/swedish-meatballs-with-frozen-meatballs/ | 4.9 | 197
+meatballs 16; cream 1; butter 3; flour 2; broth 1; mustard 2 (Dijon); worcestershire 1; rice 1.33 (dry, our side)
+- Start the rice.
+- Brown the frozen meatballs in 2/3 of the butter, then set them aside.
+- Melt the rest of the butter in the same pan and whisk in the flour. Add the broth, cream, Dijon and Worcestershire, and whisk until it thickens.
+- Put the meatballs back and simmer on low for about 10 minutes, until they're hot all the way through. Season and serve over the rice.
+
+# Penne with salami and tomato | 5 | 15 | 2 | italian, pasta, quick
+Crisp salami in a fast tomato sauce. The original also has grated zucchini and basil. The salami and parmesan amounts are ours.
+@ Vibrant Plate | https://www.vibrantplate.com/spicy-penne-tomato-sauce-salami/ | 4.6 | 89
+penne 7; salami 4 (diced); diced-tomato 1; onion 1 (sliced); garlic 3 (sliced); parmesan 1; oil 3; flakes 0.25; salt 0.5; pepper 0.25
+- Boil the penne. Meanwhile, fry the onion in the oil until soft, then add the garlic and salami.
+- Add the tomatoes and chili flakes and simmer about 15 minutes, until thick.
+- Toss the drained pasta in the sauce with a splash of its water. Serve with parmesan.
+
+# Salami pizza | 20 | 15 | 4 | italian, pizza, bake
+Five minutes of topping once the dough is ready. Kids can lay out the salami. The dough amounts are ours.
+@ The Stay at Home Chef | https://thestayathomechef.com/salami-pizza/ | 5 | 1
+salami 4 (about 20 slices); mozzarella 8 (shredded); pizza-sauce 0.5; flour 36 (2 1/4 cups, for the dough); yeast 2.25; oil 3; salt 1
+- An hour or so ahead, mix the flour, yeast and salt with the oil and 3/4 cup of warm water. Knead until smooth, cover, and let it double. Or use a pound of store-bought dough.
+- Heat the oven to 450°F. Stretch the dough on an oiled sheet pan.
+- Spread on the sauce, then the mozzarella, then the salami.
+- Bake 12 to 15 minutes, until the crust is golden.
+
+# Japanese barbecue meatball bowls | 5 | 20 | 4 | japanese, asian, rice, quick
+Frozen meatballs glazed in bottled Japanese barbecue sauce, with rice and vegetables.
+@ none
+meatballs 16; japanese-bbq 0.5; short-rice 1.33 (dry); frozen-veg 12; seaweed 2 (crumbled on top)
+- Start the rice.
+- Heat the meatballs in a covered skillet with a splash of water for about 12 minutes, until hot all the way through.
+- Uncover, pour in the sauce, and let it bubble until it coats them.
+- Cook the vegetables as the bag says. Serve it all over rice with crumbled seaweed.
+
+# Udon soup with egg and vegetables | 5 | 15 | 2 | japanese, asian, noodles, quick, also-lunch
+Udon in a quick soy broth with carrots and an egg.
+@ none
+udon 7; broth 4; soy 2; carrot 1 (thinly sliced); frozen-veg 4; egg 2; ginger-powder 0.25; sesame-oil 1
+- Simmer the carrot in the broth, soy sauce and ginger for 5 minutes. Add the frozen vegetables.
+- Boil the udon as the pack says, then drain and rinse.
+- Crack the eggs into the simmering broth and cook until the whites and yolks are firm, about 5 minutes.
+- Divide the noodles, pour the soup over, and finish with sesame oil.
+
+# Creamy Buldak with egg and cheese | 2 | 8 | 2 | asian, noodles, quick, also-lunch
+Spicy, so best for adults. Milk, egg and cheese calm it down.
+@ none
+buldak 2; egg 2; milk 0.25; mozzarella 1.5
+- Boil the eggs for 10 to 12 minutes for firm yolks, then cool and peel.
+- Cook the noodles as the pack says. Stir in the sauce and the milk.
+- Top with the mozzarella and cover for a minute to melt it. Add the egg, halved.
+
+# Salami and cheddar sandwiches | 5 | 0 | 4 | lunch, deli, sandwich, quick
+Salami, sharp cheddar and Dijon.
+@ none
+salami 8; bread 8; cheddar 4 (sliced); mayo 4; mustard 4 (Dijon)
+- Spread the bread with mayo and mustard.
+- Layer on the salami and cheddar. Add a few pepperoncini if you like.
+
+# Salami, cheese and crackers | 5 | 0 | 2 | kid-lunch, quick
+A snack plate that counts as lunch. No peanut butter in this one.
+@ none
+salami 3; cheddar 2 (sliced); cracker 2.25 (about 10 each)
+- Cut the salami and cheese to fit the crackers.
+- Pack the salami and cheese with an ice pack, apart from the crackers so they stay crisp.
+
 # PB and J with seaweed | 5 | 0 | 2 | kid-lunch, vegetarian, quick
 A sandwich and a pack of seaweed each.
 @ none

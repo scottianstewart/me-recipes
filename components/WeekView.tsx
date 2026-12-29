@@ -5,7 +5,7 @@ import Link from "next/link";
 import { searchMeals, timeText, totalMinutes, type Meal } from "@/lib/library";
 import {
   addDays, breakfastFor, breakfastSwaps, cookFor, currentWeek, DAYS_LONG, homePeople, HOUSEHOLD, kidLunch, kidLunchSwaps, isLocked, isSlow, kidsNeedLunch, lunchPeople, lunchSwaps, money, pickDeltas, sharedOn, SUNDAY, sundayExtra, swapsFor, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel,
-  type Lunch, type Slot, type WeekPlan, type Who,
+  list, type Lunch, type Slot, type WeekPlan, type Who,
 } from "@/lib/planner";
 import { actions, useStore, useWeekPlan, type Swapped } from "@/lib/store";
 import { useSync } from "@/lib/sync";
@@ -17,8 +17,6 @@ const WHO: Who[] = ["adults", "everyone", "kids", "out"];
 /** Enough choices that the first plan isn't forced. */
 const ENOUGH = 8;
 
-const list = (names: string[]) =>
-  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
 const cap = (text: string) => text[0].toUpperCase() + text.slice(1);
 
