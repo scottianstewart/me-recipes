@@ -329,7 +329,7 @@ export default function WeekView() {
                           <small>
                             {night.meals.length > 1 && (i === 0 ? "For the adults, " : "For the kids, ")}
                             {timeText(totalMinutes(m))}
-                            {isSlow(m) && `, start by ${startBy(totalMinutes(m))} to eat at 6`}
+                            {isSlow(m) && m.cook >= 150 && `, start by ${startBy(totalMinutes(m))} to eat at 6`}
                             {(i === 0 && plan.lunches?.[day + 1]?.left) ? `, cook for ${cookFor(plan, day, i, m)} to cover lunch` : ""}
                             {day === SUNDAY && sundayExtra(plan, w.meals) && `. Makes ${cookFor(plan, day, i, m)}, so save two for Monday\u2019s lunch`}
                           </small>

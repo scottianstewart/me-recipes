@@ -134,6 +134,18 @@ function agreedDays(s: State): State {
   return { ...s, house, plans: { ...s.plans, [week]: plan }, placed: [...s.placed, "agreed-december-29"] };
 }
 
+/** Once, trades the whole chickens planned for a Sunday for a rotisserie one. */
+function rotisserieSundays(s: State): State {
+  if (s.placed.includes("rotisserie-sundays") || !Object.keys(s.plans).length) return s;
+  const plans = { ...s.plans };
+  for (const week of Object.keys(plans).filter((w) => w >= currentWeek())) {
+    const night = plans[week].nights[SUNDAY];
+    if (!night.have && ["slow-roasted-chicken-with-potatoes", "slow-cooker-lemon-garlic-chicken"].includes(night.meals[0]))
+      plans[week] = withMeal(plans[week], "dinner", SUNDAY, ["rotisserie-chicken-with-roasted-potatoes"]);
+  }
+  return { ...s, plans, placed: [...s.placed, "rotisserie-sundays"] };
+}
+
 /** Once, gives the Sundays already planned something slow. */
 function slowSundays(s: State): State {
   if (s.placed.includes("slow-sundays") || !Object.keys(s.plans).length) return s;
@@ -168,7 +180,7 @@ function addLunches(s: State): State {
   return { ...s, plans };
 }
 
-const tidy = (saved: Partial<State>): State => addLunches(mondayLeftovers(slowSundays(placeAlready(agreedDays(untilJanuary2(replaceNever(fromPhotos(dropMissing({ ...EMPTY, ...saved })))))))));
+const tidy = (saved: Partial<State>): State => addLunches(mondayLeftovers(rotisserieSundays(slowSundays(placeAlready(agreedDays(untilJanuary2(replaceNever(fromPhotos(dropMissing({ ...EMPTY, ...saved }))))))))));
 
 export function read(): State {
   if (state) return state;

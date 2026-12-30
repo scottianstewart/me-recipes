@@ -718,6 +718,15 @@ pork-shoulder 2.75 (boneless); crushed-tomato 1; wine 0.75 (dry red); onion 1 (c
 - Shred the pork, take out any big bits of fat, and stir it back into the sauce.
 - Boil the rigatoni, toss it with the ragu, and serve with parmesan.
 
+# Rotisserie chicken with roasted potatoes | 5 | 35 | 4/4 | american, sunday-easy, roast
+A Costco chicken with crisp potatoes and green beans. Buy it a day or two ahead at most, or pull the meat off and freeze it.
+@ none
+rotisserie-chicken 4 (1 whole chicken); red-potato 1.5 (halved); frozen-green-bean 12; garlic 3 (minced); thyme 0.5; oil 3; salt 1; pepper 0.5
+- Heat the oven to 425°F. Toss the potatoes with most of the oil, the thyme, salt and pepper, and roast for 30 to 35 minutes, until crisp.
+- If the chicken is cold, cut it up and warm it, covered, for the last 20 minutes or so, until it's 165°F inside.
+- Fry the garlic in the rest of the oil for 30 seconds, add the green beans, and cook until hot.
+- Want the house to smell good? Simmer the bones with an onion and a carrot for a couple of hours. That's your broth for the week.
+
 # Slow roasted chicken with potatoes | 60 | 165 | 4/4 | american, sunday, roast
 A whole chicken in a low oven, with potatoes and garlic soaking up the juices. Most of the prep is the chicken coming to room temperature.
 @ Female Foodie | https://www.femalefoodie.com/recipes/slow-roasted-chicken/ | 4.84 | 12

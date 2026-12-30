@@ -573,7 +573,10 @@ const WORTH = { bulk: 0.3, keeps: 0.6 };
 const SPOILS = 1.3;
 
 /** A Sunday kind of dinner, that sits in the oven or slow cooker for hours. Your own long ones count too. */
-export const isSlow = (m?: Meal) => !!m && m.cook >= 150 && (m.tags.includes("sunday") || !!m.custom) && !notDinner(m);
+export const isSlow = (m?: Meal) => !!m && !notDinner(m) && (m.tags.includes("sunday-easy") || (m.cook >= 150 && (m.tags.includes("sunday") || !!m.custom)));
+
+/** Roasting a raw chicken is only for when it's picked. A rotisserie one is cheaper and takes its place. */
+const rawChicken = (m: Meal) => m.lines.some((l) => l.key === "whole-chicken");
 
 /** Whether every packaged ingredient is here in full. */
 function fromStock(meal: Meal, people: number, stock: Amounts): boolean {
@@ -591,7 +594,7 @@ function choicesFor(who: Who, meals: Map<string, Meal>, verdicts: Verdicts, day:
   if (who === "out") return [[]];
   // Sundays are for roasts and slow cookers. They're offered before they're sorted, and take turns.
   if (day === SUNDAY) {
-    const slow = [...meals.values()].filter((m) => isSlow(m) && (!verdicts[m.id] || eligible(who, verdicts[m.id]))).map((m) => m.id);
+    const slow = [...meals.values()].filter((m) => isSlow(m) && !rawChicken(m) && (!verdicts[m.id] || eligible(who, verdicts[m.id]))).map((m) => m.id);
     const fresh = slow.filter((id) => !recent.has(id));
     if (slow.length) return (fresh.length ? fresh : slow).map((id) => [id]);
   }

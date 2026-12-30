@@ -56,7 +56,7 @@ squash|butternut squash|produce|each|1|1 squash|~4.49|#EBA13C|1||
 chicken-thigh|boneless chicken thighs|meat|lb|5|5 lb organic at $5.99 a lb|~29.95|#E9B79A|2|chicken thighs|oz=0.0625,each=0.25
 chicken-breast|chicken breasts|meat|lb|5|5 lb organic at $5.99 a lb|~29.95|#F0C7B0|2|chicken breast,chicken|oz=0.0625,each=0.6,cup=0.35
 bone-in-chicken-thigh|bone-in chicken thighs|meat|lb|6|6 lb at $1.79 a lb|~10.74|#DDA27E|2||oz=0.0625,each=0.33
-rotisserie-chicken|rotisserie chicken|meat|cup|4|1 chicken|~8.49|#C98A50|2||each=4
+rotisserie-chicken|rotisserie chicken|meat|cup|4|1 chicken, about 3 lb|4.99|#C98A50|2||each=4
 chicken-sausage|cooked chicken sausage|meat|oz|12|12 oz pack|4.29|#B9674A|2|chicken sausage|lb=16,each=3
 pork-tenderloin|pork tenderloin|meat|lb|1.25|1 tenderloin|~8.49|#D08A7C|2||oz=0.0625,each=1.25
 whole-chicken|whole chicken|meat|each|1|1 chicken, about 4 lb|~11.99|#DFA06F|0||lb=0.2
@@ -249,7 +249,7 @@ export const COSTCO = new Set([
   "chicken-breast", "chicken-thigh", "drumstick", "bone-in-chicken-thigh", "ground-beef", "bread",
   "mozzarella", "flour-tortilla", "shrimp", "beef-chuck", "ground-turkey", "rice",
   "ramen", "seaweed", "cracker", "pb-pretzel", "jam",
-  "apple", "banana", "cereal",
+  "apple", "banana", "cereal", "rotisserie-chicken",
 ]);
 
 /** Shapes that all come out of the same Costco box. */

@@ -62,7 +62,7 @@ export const GROUPS: Group[] = [
     { key: "slow-cooker", label: "Slow cooker", test: has("slow-cooker") },
     { key: "one-pot", label: "One pot or sheet pan", test: has("one-pot", "sheet-pan") },
     { key: "bake", label: "Oven", test: (m) => has("bake", "roast", "sheet-pan")(m) && !has("slow-cooker")(m) },
-    { key: "sunday", label: "Slow Sunday", test: isSlow },
+    { key: "sunday", label: "Slow Sunday", test: (m) => isSlow(m) && m.cook >= 150 },
     { key: "freezer", label: "Freezes well", test: has("freezer") },
   ] },
   { key: "time", label: "Time", options: [
