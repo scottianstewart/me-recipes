@@ -51,10 +51,9 @@ export function addDays(day: string, n: number): string {
   return iso(new Date(y, m - 1, d + n));
 }
 
-/** The week to plan for. Sunday already looks ahead, because that's shopping day. */
+/** The Monday of the week we're in. */
 export function currentWeek(now = new Date()): string {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
+  return iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)));
 }
 
 /** A date said out loud, like Saturday, January 2. */
@@ -63,17 +62,23 @@ export const dayText = (day: string) => {
   return new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 };
 
+/** Just the month and day, like Jan 2. */
+export const shortDay = (day: string) => {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+};
+
 export const todayIs = () => iso(new Date());
 
 /** How many of a week's days are today or earlier. Their meals are eaten or under way. */
 export const daysGone = (week: string, today = iso(new Date())) => [0, 1, 2, 3, 4, 5, 6].filter((d) => addDays(week, d) <= today).length;
 
-export function weekLabel(start: string): string {
+export function weekLabel(start: string, end = addDays(start, 6)): string {
   const fmt = (s: string) => {
     const [y, m, d] = s.split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
-  return `${fmt(start)} to ${fmt(addDays(start, 6))}`;
+  return `${fmt(start)} to ${fmt(end)}`;
 }
 
 /* ---------- Amounts and packages ---------- */

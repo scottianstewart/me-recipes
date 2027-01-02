@@ -28,10 +28,12 @@ export interface State {
   pantry: Pantry;
   /** Living on what's here until the next shop. */
   house: { from: string; until: string } | null;
+  /** The day of the next big shop. The plan and the list run from there. */
+  shop: string | null;
 }
 
 const KEY = "my-recipes:v1";
-export const EMPTY: State = { verdicts: {}, plans: {}, custom: [], edits: {}, never: ["mushrooms", "scallops"], most: 8, pastaMost: 2, cooked: [], placed: [], pantry: {}, house: null };
+export const EMPTY: State = { verdicts: {}, plans: {}, custom: [], edits: {}, never: ["mushrooms", "scallops"], most: 8, pastaMost: 2, cooked: [], placed: [], pantry: {}, house: null, shop: null };
 
 let state: State | null = null;
 const listeners = new Set<() => void>();
@@ -186,6 +188,12 @@ function easePasta(s: State): State {
   return { ...s, plans };
 }
 
+/** Once, sets the January 2 shop. */
+function shopSaturday(s: State): State {
+  if (s.placed.includes("shop-january-2") || !Object.keys(s.plans).length) return s;
+  return { ...s, shop: s.shop ?? (todayIs() <= "2027-01-03" ? "2027-01-02" : null), placed: [...s.placed, "shop-january-2"] };
+}
+
 /** Once, brings back a limit on pasta. It can be changed on the Recipes page. */
 function pastaTwice(s: State): State {
   if (s.placed.includes("pasta-twice") || !Object.keys(s.plans).length) return s;
@@ -226,7 +234,7 @@ function addLunches(s: State): State {
   return { ...s, plans };
 }
 
-const tidy = (saved: Partial<State>): State => addLunches(pastaTwice(blueMedWeeks(mondayLeftovers(rotisserieSundays(slowSundays(placeAlready(agreedDays(untilJanuary2(replaceNever(fromPhotos(dropMissing({ ...EMPTY, ...saved }))))))))))));
+const tidy = (saved: Partial<State>): State => addLunches(shopSaturday(pastaTwice(blueMedWeeks(mondayLeftovers(rotisserieSundays(slowSundays(placeAlready(agreedDays(untilJanuary2(replaceNever(fromPhotos(dropMissing({ ...EMPTY, ...saved })))))))))))));
 
 export function read(): State {
   if (state) return state;
@@ -418,11 +426,12 @@ export const actions = {
       return { custom: s.custom.filter((m) => m.id !== id), verdicts, plans };
     }),
 
-  planWeek: (week: string) =>
+  /** Plans a week. Days before `from` stay as they are. */
+  planWeek: (week: string, from = 0) =>
     update((s) => {
       const who = whoFor(s, week);
       const old = s.plans[week];
-      const keep = old ? keptNights(old) : {};
+      const keep = old ? keptNights(old, from) : {};
       const plan = generatePlan({ weekStart: week, who, keep, seed: Math.floor(Math.random() * 1e9), ...inputsFor(s, week) });
       // Anything already in the cart stays ticked. Meat you buy by weight carries on from the week before.
       const last = s.plans[addDays(week, -7)];
@@ -436,7 +445,7 @@ export const actions = {
         ...plan, checked: old?.checked ?? [], exact: before?.exact ?? [], lunchKids: before?.lunchKids,
         breakfasts: old ? old.breakfasts : skipped, kidLunches: old?.kidLunches, locked: old?.locked ?? [],
       };
-      if (old?.lunches) next = fillLunches({ ...next, lunches: old.lunches }, inputsFor(s, week), openLunches(old));
+      if (old?.lunches) next = fillLunches({ ...next, lunches: old.lunches }, inputsFor(s, week), openLunches(old, from));
       const placed = placeAlready({ ...s, plans: { ...s.plans, [week]: next } });
       return { ...placed, ...savePlan(placed, placed.plans[week]) };
     }),
@@ -444,11 +453,11 @@ export const actions = {
   setWho: (week: string, day: number, who: Who) => update((s) => savePlan(s, withWho(s, s.plans[week], day, who))),
 
   /** Every cooking night at once. Nights off stay off. */
-  setWeekWho: (week: string, who: Who) =>
+  setWeekWho: (week: string, who: Who, from = 0) =>
     update((s) => {
       let plan = s.plans[week];
       plan.nights.forEach((n, day) => {
-        if (n.who !== "out") plan = withWho(s, plan, day, who);
+        if (day >= from && n.who !== "out") plan = withWho(s, plan, day, who);
       });
       return savePlan(s, plan);
     }),
@@ -496,8 +505,8 @@ export const actions = {
     }),
 
   /** New lunches, same dinners. Locked ones stay, and so do days without one. */
-  planLunches: (week: string) =>
-    update((s) => savePlan(s, fillLunches(s.plans[week], { ...inputsFor(s, week), shake: String(Math.random()) }, openLunches(s.plans[week])))),
+  planLunches: (week: string, from = 0) =>
+    update((s) => savePlan(s, fillLunches(s.plans[week], { ...inputsFor(s, week), shake: String(Math.random()) }, openLunches(s.plans[week], from)))),
 
   setLunchKids: (week: string, lunchKids: boolean) => update((s) => savePlan(s, { ...s.plans[week], lunchKids })),
 
@@ -512,6 +521,23 @@ export const actions = {
   eatFromHouse: (until: string) => update((s) => eatIn(unlockHouse(s), until, 2 + Math.floor(Math.random() * 1e9))),
 
   stopHouse: () => update((s) => ({ ...unlockHouse(s), house: null })),
+
+  /** Sets the day of the next shop this week, or null to go back to shopping by the week. */
+  setShop: (day: string | null) =>
+    update((s) => {
+      const week = currentWeek();
+      const plan = s.plans[week];
+      const eating = s.house && s.house.until > todayIs();
+      const house = !eating ? s.house : day && day > s.house!.from ? { ...s.house!, until: day } : null;
+      const next = eating && !house ? { ...unlockHouse(s), house, shop: day } : { ...s, house, shop: day };
+      if (!day || !plan?.checked.length || shopDay(s, week)) return next;
+      // What was bought earlier in the week is counted as food at home, so its ticks don't carry over to this shop.
+      const { meals, verdicts, carried } = inputsFor(s, week);
+      const have = stockOn(plan, buildGroceries(plan, meals, carried, verdicts), carried, daysGone(week) - 1);
+      const pantry = { ...s.pantry };
+      for (const key of plan.checked) if (have[key] !== undefined) pantry[key] = { qty: have[key], on: todayIs() };
+      return { ...next, pantry, plans: { ...next.plans, [week]: { ...next.plans[week], checked: [] } } };
+    }),
 
   /** Ticks something off a shop that covers two weeks. */
   toggleTrip: (week: string, key: string, on: boolean) =>
@@ -563,22 +589,45 @@ export function useStore() {
   return s ? { ...s, all, meals, original: (id: string) => originalOf(s, id) } : null;
 }
 
-export interface Trip { until: string; groceries: Groceries; next: WeekPlan | null }
+export interface Trip {
+  /** The day of the shop. */
+  on: string;
+  /** Its place in the week, Monday being 0. */
+  from: number;
+  /** The last day it has to last. */
+  last: string;
+  /** Late in the week, it covers next week too. */
+  ahead: boolean;
+  /** Nothing bought until then. */
+  house: boolean;
+  groceries: Groceries;
+  next: WeekPlan | null;
+}
 
-/** The next shop, when you're eating from the house until then. It covers the rest of this week and all of next. */
+/** When the next shop is, if it's set and in this week. */
+const shopDay = (s: State, week: string): string | null => {
+  const ok = (day?: string | null) => (week === currentWeek() && day && day >= week && day <= addDays(week, 6) ? day : null);
+  return ok(s.shop) ?? ok(s.house?.until);
+};
+
+/** The next shop. From Thursday on it covers the rest of this week and all of next. */
 export function useTrip(week: string): Trip | null {
   const s = useStore();
   return useMemo(() => {
     const plan = s?.plans[week];
-    if (!s?.house || !plan || week !== currentWeek() || s.house.until <= week || s.house.until > addDays(week, 6)) return null;
-    const { until } = s.house;
-    const from = DAYS.filter((_, d) => addDays(week, d) < until).length;
+    const on = s && shopDay(s, week);
+    if (!on || !plan) return null;
+    const from = DAYS.filter((_, d) => addDays(week, d) < on).length;
+    const ahead = from >= 3;
     const { meals, verdicts, carried } = inputsFor(s, week);
     // Ticks are for this shop, so they don't count as food that was here before it.
     const before = { ...plan, checked: [] };
     const stock = stockOn(before, buildGroceries(before, meals, carried, verdicts), carried, from);
-    const next = s.plans[addDays(week, 7)] ?? null;
-    return { until, next, groceries: buildGroceries(plan, meals, stock, verdicts, { from, next: next ?? undefined }) };
+    const next = (ahead && s.plans[addDays(week, 7)]) || null;
+    return {
+      on, from, ahead, next, last: addDays(week, next ? 13 : 6), house: !!s.house && s.house.until > todayIs(),
+      groceries: buildGroceries(plan, meals, stock, verdicts, { from, next: next ?? undefined }),
+    };
   }, [s, week]);
 }
 

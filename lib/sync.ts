@@ -56,6 +56,7 @@ function join(theirs: Obj, mine: State): Obj {
     edits: { ...mine.edits, ...t.edits },
     pantry: { ...mine.pantry, ...t.pantry },
     house: t.house ?? mine.house,
+    shop: t.shop ?? mine.shop,
     custom: both(t.custom, mine.custom),
     cooked: [...t.cooked, ...mine.cooked.filter((c) => !t.cooked.some((x) => x.at === c.at && x.id === c.id))],
     placed: [...new Set([...t.placed, ...mine.placed])],

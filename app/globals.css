@@ -133,6 +133,8 @@ small { font-size: 0.875rem; color: var(--ink-2); }
 .night { padding: 0.625rem 0 0.5rem; border-top: 1px solid var(--line); }
 .night-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .page .night-head h2 { font-size: 0.9375rem; }
+.night-head h2 small { margin-left: 0.25rem; font-weight: 400; color: var(--ink-2); }
+.page .next-week { margin: 2.5rem 0 1rem; }
 .who { display: flex; margin-right: -0.5rem; }
 .who button { display: grid; place-items: center; min-width: 2.75rem; height: 2.75rem; padding: 0 0.25rem; border: 0; background: none; color: #92928e; }
 .who button:hover { color: var(--ink-2); }

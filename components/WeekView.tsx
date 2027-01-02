@@ -4,15 +4,15 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { searchMeals, timeText, totalMinutes, type Meal } from "@/lib/library";
 import {
-  addDays, breakfastFor, breakfastSwaps, cookFor, currentWeek, DAYS_LONG, dayText, homePeople, HOUSEHOLD, kidLunch, kidLunchSwaps, isLocked, isSlow, kidsNeedLunch, lunchPeople, lunchSwaps, money, pickDeltas, sharedOn, SUNDAY, sundayExtra, swapsFor, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel,
-  list, type Lunch, type Slot, type WeekPlan, type Who,
+  addDays, breakfastFor, breakfastSwaps, cookFor, currentWeek, DAYS_LONG, daysGone, dayText, homePeople, HOUSEHOLD, kidLunch, kidLunchSwaps, isLocked, isSlow, kidsNeedLunch, lunchPeople, lunchSwaps, money, pickDeltas, sharedOn, shortDay, SUNDAY, sundayExtra, swapsFor, todayIs, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel,
+  list, type Groceries, type Lunch, type Slot, type WeekPlan, type Who,
 } from "@/lib/planner";
 import { actions, useStore, useTrip, useWeekPlan, type Swapped } from "@/lib/store";
 import { useSync } from "@/lib/sync";
 import { Thumb } from "./Bands";
 import { ShuffleIcon } from "./Icons";
 import { PeopleMark, WHO_LABEL } from "./People";
-import { WeekPicker } from "./WeekPicker";
+import { ShopDay, usePlanAhead, WeekPicker } from "./WeekPicker";
 
 const WHO: Who[] = ["adults", "everyone", "kids", "out"];
 /** Enough choices that the first plan isn't forced. */
@@ -142,23 +142,21 @@ function Swaps({ name, plan, slot, day, input, meals, choices, onPick }: {
   );
 }
 
-export default function WeekView() {
+/** One week's meals, from a given day on. */
+function Days({ week, from, shared, shift = 0, headline }: {
+  week: string;
+  /** The first day to show, Monday being 0. */
+  from: number;
+  /** The list these days are shopped for on, when that isn't the week's own. Its days count from `shift`. */
+  shared?: Groceries;
+  shift?: number;
+  /** Whether its first dinner, or tonight's, gets the big headline. */
+  headline: boolean;
+}) {
   const s = useStore();
-  const [week, setWeek] = useState(() => currentWeek());
+  const w = useWeekPlan(week);
   const [open, setOpen] = useState<{ slot: Slot; day: number } | null>(null);
   const [swapped, setSwapped] = useState<(Swapped & { slot: Slot; day: number }) | null>(null);
-  const w = useWeekPlan(week);
-  const trip = useTrip(week);
-  const keepers = s ? Object.entries(s.verdicts).filter(([id, v]) => v !== "skip" && s.meals.has(id)).length : 0;
-  const isCurrent = week === currentWeek();
-  // Another device may have planned it already, so hear from the database first.
-  const heard = useSync() !== "checking";
-  const missing = !!s && !w?.plan;
-
-  // The current week plans itself once there's enough to choose from.
-  useEffect(() => {
-    if (heard && missing && isCurrent && keepers >= ENOUGH) actions.planWeek(week);
-  }, [heard, missing, isCurrent, keepers, week]);
 
   const choices = useMemo((): Choice[] => {
     if (!w?.plan || !open) return [];
@@ -176,23 +174,10 @@ export default function WeekView() {
     return (slot === "kids" ? kidLunchSwaps : breakfastSwaps)(w.plan, day, w).map((o) => ({ key: o.meal, title: title(o.meal), delta: o.delta, pick: [o.meal] }));
   }, [w, open]);
 
-  if (!s || !w) return <main className="page" />;
-
-  if (keepers < ENOUGH && !w.plan) {
-    const togo = ENOUGH - keepers;
-    return (
-      <main className="page">
-        <h1 className="title">Pick some dinners first</h1>
-        <p className="lead">
-          Go through the recipes and say who would eat each one. After {keepers ? `${togo} more keepers` : `${ENOUGH} keepers`}, your
-          first week and its grocery list get planned for you.
-        </p>
-        <Link className="btn btn-main" href="/sort">{keepers ? "Keep sorting" : "Start sorting"}</Link>
-      </main>
-    );
-  }
-
-  const { plan, groceries: g } = w;
+  if (!s || !w?.plan || !w.groceries) return null;
+  const { plan } = w;
+  const g = shared ?? w.groceries;
+  const nights = plan.nights.slice(from);
   const clear = () => { setOpen(null); setSwapped(null); };
   const isOpen = (slot: Slot, day: number) => open?.slot === slot && open.day === day;
   const toggle = (slot: Slot, day: number) => setOpen(isOpen(slot, day) ? null : { slot, day });
@@ -219,55 +204,27 @@ export default function WeekView() {
       </p>
     );
   };
-  // Tonight gets the big headline. In any other week it's the first dinner.
-  const today = new Date();
-  const tonight = [0, 1, 2, 3, 4, 5, 6].find((d) => {
-    const [y, m, n] = addDays(week, d).split("-").map(Number);
-    return y === today.getFullYear() && m === today.getMonth() + 1 && n === today.getDate();
-  });
-  const lead = tonight !== undefined && plan?.nights[tonight].meals.length ? tonight : plan?.nights.findIndex((n) => n.meals.length);
+  // Tonight gets the big headline, or else the first dinner shown.
+  const today = todayIs();
+  const tonight = [0, 1, 2, 3, 4, 5, 6].find((d) => d >= from && addDays(week, d) === today && plan.nights[d].meals.length);
+  const lead = headline ? tonight ?? plan.nights.findIndex((n, d) => d >= from && n.meals.length) : -1;
 
   return (
-    <main className="page">
-      <WeekPicker week={week} onChange={(x) => { setWeek(x); clear(); }} />
-
-      {!plan || !g ? (
-        <>
-          <p className="lead">Nothing planned for {weekLabel(week)} yet.</p>
-          <button className="btn btn-main" onClick={() => actions.planWeek(week)}>Plan this week</button>
-        </>
-      ) : (
-        <>
-          <section className="tally" aria-label="Cost">
-            <p>
-              <strong className="num">{money((trip?.groceries ?? g).total)}</strong>{" "}
-              {trip ? (
-                <>to spend on {dayText(trip.until)}, {trip.next ? "for the rest of this week and all of next." : "for the rest of this week. Plan next week to add it."} Until then you&apos;re eating from the house. </>
-              ) : <>for all the week&apos;s meals and fruit. </>}
-              {!trip && g.later >= 15 && <>About {money(g.later)} of that is stocked up for later weeks. </>}
-              {trip ? null : g.total - g.later <= WEEKLY_BUDGET ? (
-                <>{g.later >= 15 ? "What you'll eat this week" : "That"} leaves {money(WEEKLY_BUDGET - g.total + (g.later >= 15 ? g.later : 0))} of the week&apos;s {money(WEEKLY_BUDGET)} for anything else.</>
-              ) : (
-                <>That&apos;s {money(g.total - g.later - WEEKLY_BUDGET)} over the week&apos;s share of ${MONTHLY_BUDGET}.</>
-              )}
-              {g.saved >= 1 && <> Sharing packages saves about {money(g.saved)}.</>}
-            </p>
-          </section>
-
+    <>
           <div className="shortcuts" role="group" aria-label="Who's here this week">
             <span>Who&apos;s here this week</span>
             {([["adults", "Just adults"], ["everyone", "Kids too"]] as const).map(([who, label]) => (
               <button
                 key={who}
-                aria-pressed={plan.nights.every((n) => n.who === who || n.who === "out") && plan.nights.some((n) => n.who === who)}
-                onClick={() => { actions.setWeekWho(week, who); clear(); }}
+                aria-pressed={nights.every((n) => n.who === who || n.who === "out") && nights.some((n) => n.who === who)}
+                onClick={() => { actions.setWeekWho(week, who, from); clear(); }}
               >
                 {label}
               </button>
             ))}
           </div>
 
-          {plan.nights.some((n) => n.who === "everyone" || n.who === "kids") && (
+          {nights.some((n) => n.who === "everyone" || n.who === "kids") && (
             <div className="shortcuts" role="group" aria-label="Who needs lunch">
               <span>Who needs lunch</span>
               {([[false, "Just adults"], [true, "Kids too"]] as const).map(([kids, label]) => (
@@ -278,15 +235,14 @@ export default function WeekView() {
             </div>
           )}
 
-          <p className="quiet">Swap a meal and the other dinners and lunches change to share its ingredients. Locked ones stay put, and anything you pick gets locked.</p>
-
           <ol className="nights">
             {plan.nights.map((night, day) => {
-              const shares = sharedOn(g, day).slice(0, 3);
+              if (day < from) return null;
+              const shares = sharedOn(g, day + shift).slice(0, 3);
               return (
                 <li key={day} className={`night ${night.who === "out" ? "is-out" : ""} ${day === lead ? "is-lead" : ""}`}>
                   <div className="night-head">
-                    <h2>{DAYS_LONG[day]}</h2>
+                    <h2>{DAYS_LONG[day]} <small>{shortDay(addDays(week, day))}</small></h2>
                     <div className="who" role="radiogroup" aria-label={`Who's eating on ${DAYS_LONG[day]}`}>
                       {WHO.map((x) => (
                         <button
@@ -380,11 +336,101 @@ export default function WeekView() {
           </ol>
 
           <div className="row">
-            <Link className="btn btn-main" href={`/groceries?week=${week}`}>See the grocery list</Link>
-            <button className="btn" onClick={() => { actions.planWeek(week); clear(); }}>Plan different dinners</button>
-            <button className="btn" onClick={() => { actions.planLunches(week); clear(); }}>Plan different lunches</button>
+            <button className="btn" onClick={() => { actions.planWeek(week, from); clear(); }}>Plan different dinners</button>
+            <button className="btn" onClick={() => { actions.planLunches(week, from); clear(); }}>Plan different lunches</button>
           </div>
-          {addDays(week, 0) === currentWeek() && keepers < s.meals.size && (
+    </>
+  );
+}
+
+export default function WeekView() {
+  const s = useStore();
+  const [week, setWeek] = useState(() => currentWeek());
+  const [earlier, setEarlier] = useState(false);
+  const w = useWeekPlan(week);
+  const trip = useTrip(week);
+  usePlanAhead(week, trip);
+  const keepers = s ? Object.entries(s.verdicts).filter(([id, v]) => v !== "skip" && s.meals.has(id)).length : 0;
+  const isCurrent = week === currentWeek();
+  // Another device may have planned it already, so hear from the database first.
+  const heard = useSync() !== "checking";
+  const missing = !!s && !w?.plan;
+
+  // The current week plans itself once there's enough to choose from.
+  useEffect(() => {
+    if (heard && missing && isCurrent && keepers >= ENOUGH) actions.planWeek(week);
+  }, [heard, missing, isCurrent, keepers, week]);
+
+  if (!s || !w) return <main className="page" />;
+
+  if (keepers < ENOUGH && !w.plan) {
+    const togo = ENOUGH - keepers;
+    return (
+      <main className="page">
+        <h1 className="title">Pick some dinners first</h1>
+        <p className="lead">
+          Go through the recipes and say who would eat each one. After {keepers ? `${togo} more keepers` : `${ENOUGH} keepers`}, your
+          first week and its grocery list get planned for you.
+        </p>
+        <Link className="btn btn-main" href="/sort">{keepers ? "Keep sorting" : "Start sorting"}</Link>
+      </main>
+    );
+  }
+
+  const { plan, groceries: g } = w;
+  // Days gone by, and days before the shop, are tucked away.
+  const first = trip ? trip.from : isCurrent ? daysGone(week) - 1 : 0;
+  const from = earlier ? 0 : first;
+
+  return (
+    <main className="page">
+      <WeekPicker week={week} trip={trip} onChange={(x) => { setWeek(x); setEarlier(false); }} />
+
+      {!plan || !g ? (
+        <>
+          <p className="lead">Nothing planned for {weekLabel(week)} yet.</p>
+          <button className="btn btn-main" onClick={() => actions.planWeek(week)}>Plan this week</button>
+        </>
+      ) : (
+        <>
+          <section className="tally" aria-label="Cost">
+            <p>
+              <strong className="num">{money((trip?.groceries ?? g).total)}</strong>{" "}
+              {trip ? (
+                <>to spend on {dayText(trip.on)}, for everything through {dayText(trip.last)}. {trip.house && "Until then you\u2019re eating from the house. "}</>
+              ) : <>for all the week&apos;s meals and fruit. </>}
+              {!trip && g.later >= 15 && <>About {money(g.later)} of that is stocked up for later weeks. </>}
+              {trip ? null : g.total - g.later <= WEEKLY_BUDGET ? (
+                <>{g.later >= 15 ? "What you'll eat this week" : "That"} leaves {money(WEEKLY_BUDGET - g.total + (g.later >= 15 ? g.later : 0))} of the week&apos;s {money(WEEKLY_BUDGET)} for anything else.</>
+              ) : (
+                <>That&apos;s {money(g.total - g.later - WEEKLY_BUDGET)} over the week&apos;s share of ${MONTHLY_BUDGET}.</>
+              )}
+              {g.saved >= 1 && <> Sharing packages saves about {money(g.saved)}.</>}
+            </p>
+          </section>
+
+          <ShopDay week={week} trip={trip} />
+
+          <p className="quiet">Swap a meal and the other dinners and lunches change to share its ingredients. Locked ones stay put, and anything you pick gets locked.</p>
+
+          {first > 0 && (
+            <button className="link" aria-expanded={earlier} onClick={() => setEarlier(!earlier)}>
+              {earlier ? "Hide the days before" : `Show ${first === 1 ? "Monday" : `Monday to ${DAYS_LONG[first - 1]}`}`}
+            </button>
+          )}
+
+          <Days key={week} week={week} from={from} shared={trip?.groceries} headline />
+          {trip?.next && (
+            <>
+              <h2 className="next-week">Next week, {weekLabel(addDays(week, 7))}</h2>
+              <Days key={addDays(week, 7)} week={addDays(week, 7)} from={0} shared={trip.groceries} shift={7} headline={false} />
+            </>
+          )}
+
+          <div className="row">
+            <Link className="btn btn-main" href={`/groceries?week=${week}`}>See the grocery list</Link>
+          </div>
+          {isCurrent && keepers < s.meals.size && (
             <p className="quiet">The more you sort, the more packages can be shared. You have {keepers} keepers so far.</p>
           )}
         </>

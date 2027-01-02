@@ -7,7 +7,7 @@ import { AISLES, CATALOG } from "@/lib/library/catalog";
 import { amountText } from "@/lib/library";
 import { addDays, buyText, currentWeek, DAYS, DAYS_LONG, dayText, money, useUps, type GroceryLine, type UseUp } from "@/lib/planner";
 import { actions, useStore, useTrip, useWeekPlan } from "@/lib/store";
-import { WeekPicker } from "./WeekPicker";
+import { ShopDay, usePlanAhead, WeekPicker } from "./WeekPicker";
 
 const KEEPS = ["left to use up", "left for next week", "left to freeze"];
 
@@ -101,6 +101,7 @@ export default function GroceryView() {
   const s = useStore();
   const w = useWeekPlan(week);
   const trip = useTrip(week);
+  usePlanAhead(week, trip);
   const [open, setOpen] = useState<string | null>(null);
   const [swapped, setSwapped] = useState<Swapped | null>(null);
   const rest = useMemo(() => {
@@ -155,16 +156,12 @@ export default function GroceryView() {
 
   return (
     <main className="page">
-      <WeekPicker week={week} onChange={changeWeek} />
+      <WeekPicker week={week} trip={trip} onChange={changeWeek} />
+      <ShopDay week={week} trip={trip} />
       {trip && (
         <section className="trip">
-          <h2>Shop on {dayText(trip.until)}</h2>
-          <p>
-            You&apos;re eating from the house until then. {trip.next
-              ? `This list covers that day through ${dayText(addDays(week, 13))}.`
-              : "This list covers the rest of this week. Plan next week to get it all in one trip."}
-          </p>
-          {!trip.next && <button className="btn btn-main" onClick={() => actions.planWeek(addDays(week, 7))}>Plan next week and add it</button>}
+          <h2>Shop on {dayText(trip.on)}</h2>
+          <p>{trip.house && "You\u2019re eating from the house until then. "}This list covers {dayText(trip.on)} through {dayText(trip.last)}.</p>
         </section>
       )}
       <section className="tally">
