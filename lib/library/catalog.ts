@@ -75,6 +75,7 @@ deli-ham|sliced deli ham|meat|oz|8|1 pack|4.99|#E58F8B|0||lb=16
 ham|ham steak|meat|oz|8|8 oz steak|~4.99|#E58F8B|1|ham|cup=5,lb=16
 beef-chuck|beef chuck|meat|lb|3|3 lb roast at $7.95 a lb|~23.85|#8E2F2B|2|stew beef,stewing beef,chuck roast|oz=0.0625
 sirloin|sirloin steak|meat|lb|1|1 lb steak|~11.49|#8E2F2B|2|steak,flank steak|oz=0.0625
+salmon|frozen wild salmon fillets|meat|lb|3|3 lb bag|42.84|#E9805F|2|salmon|each=0.375,oz=0.0625
 tilapia|frozen tilapia fillets|meat|lb|2|2 lb bag|~12.49|#D7DEE0|2|tilapia,white fish,cod|each=0.25,oz=0.0625
 shrimp|frozen shrimp|meat|lb|2|2 lb bag, raw, tail off|14.16|#F4A08A|2|shrimp|oz=0.0625
 
@@ -144,6 +145,7 @@ peanut-butter|peanut butter|cans|cup|1.75|16 oz jar|2.49|#C68A45|1||tbsp=0.0625
 ranch-mix|ranch seasoning mix|cans|packet|1|1 packet|~1.49|#C9CDA0|2|ranch seasoning,ranch dressing mix|
 au-jus|au jus gravy mix|cans|packet|1|1 packet|~1.49|#7A4B2A|2|brown gravy mix|
 pepperoncini|pepperoncini|cans|each|20|16 oz jar|~3.49|#B9BE4A|1|pepperoncini peppers|
+hummus|hummus|dairy|oz|10|10 oz tub|~3.99|#E3CC9E|0||cup=8,tbsp=0.5
 pesto|pesto|cans|tbsp|16|8 oz tub|3.99|#6E8F2F|1||cup=16
 bbq-sauce|barbecue sauce|cans|cup|1.75|18 oz bottle|2.99|#7C2B1B|1|bbq sauce|tbsp=0.0625
 curry-paste|red curry paste|cans|tbsp|8|4 oz jar|~4.49|#C4401F|1||
@@ -178,6 +180,7 @@ rice-noodle|rice noodles|dry|oz|14|14 oz box|~3.99|#F1ECDF|1||
 lentil|brown lentils|dry|cup|2.25|16 oz bag|1.99|#8B6B3E|1|lentils,green lentils|
 red-lentil|red lentils|dry|cup|2.25|1 lb bag|~3.49|#EE8B52|1||
 couscous|couscous|dry|cup|1.5|1 box|1.99|#EBCF8D|1||
+oat|rolled oats|dry|cup|13|42 oz tub|~4.99|#D8C29A|1|oats,old-fashioned oats|
 cereal|Honey Bunches of Oats|dry|oz|50|50 oz box, 2 bags|7.93|#D9A441|1|cereal|cup=1.5
 breadcrumb|breadcrumbs|dry|cup|3.5|7 oz box of panko|2.19|#D4A35E|1|panko|tbsp=0.0625
 cornbread-mix|cornbread mix|dry|box|1|8.5 oz box|~0.99|#F0BE45|1||
@@ -249,7 +252,7 @@ export const COSTCO = new Set([
   "chicken-breast", "chicken-thigh", "drumstick", "bone-in-chicken-thigh", "ground-beef", "bread",
   "mozzarella", "flour-tortilla", "shrimp", "beef-chuck", "ground-turkey", "rice",
   "ramen", "seaweed", "cracker", "pb-pretzel", "jam",
-  "apple", "banana", "cereal", "rotisserie-chicken",
+  "apple", "banana", "cereal", "rotisserie-chicken", "salmon",
 ]);
 
 /** Shapes that all come out of the same Costco box. */

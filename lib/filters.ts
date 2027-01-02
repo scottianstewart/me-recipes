@@ -49,6 +49,7 @@ export const GROUPS: Group[] = [
     { key: "meatless", label: "Meatless", test: (m) => !uses(MEAT, NOT_MEAT)(m) },
   ] },
   { key: "style", label: "Style", options: [
+    { key: "bluemed", label: "Blue zones and Mediterranean", test: has("bluemed") },
     { key: "italian", label: "Italian", test: has("italian") },
     { key: "japanese", label: "Japanese", test: has("japanese") },
     { key: "asian", label: "Other Asian", test: has("asian") },

@@ -143,7 +143,7 @@ chicken-breast 0.67 (diced); rice 1; broth 3; pea-carrot 8; cheddar 4 (shredded)
 - Stir in the peas, carrots and cream and warm through.
 - Top with the cheddar and broil until it melts.
 
-# One pot lemon garlic shrimp and rice | 10 | 20 | 3 | seafood, rice, one-pot, quick
+# One pot lemon garlic shrimp and rice | 10 | 20 | 3 | seafood, rice, one-pot, quick, bluemed
 The shrimp steam on top of the rice for the last five minutes.
 @ Budget Bytes | https://www.budgetbytes.com/one-pot-lemon-garlic-shrimp-and-rice/ | 4.72 | 71
 shrimp 0.75 (peeled); rice 1.5; broth 2; lemon 1; garlic 4 (minced); parsley 0.125 (chopped); butter 2; seasoning-salt 1
@@ -219,7 +219,7 @@ ziti 6.5; marinara 3; tomato-sauce 1; ricotta 7; parmesan 3 (grated); mozzarella
 - Slow cook for 80 minutes.
 - Scatter over the mozzarella and close the lid for 5 minutes to melt it.
 
-# Rice cooker spaghetti in tomato sauce | 10 | 25 | 2 | italian, pasta, rice-cooker, vegetarian, quick
+# Rice cooker spaghetti in tomato sauce | 10 | 25 | 2 | italian, pasta, rice-cooker, vegetarian, quick, bluemed
 Everything goes in at once, dry spaghetti included. Uses the slow cook setting.
 @ Tiger | https://www.tiger-corporation.com/en/usa/feature/recipe/rice-cooker/spaghetti-tomato-sauce/ | 0 | 0
 spaghetti 8 (snapped in half); marinara 3.5; garlic 2 (grated); parmesan 1 (to serve, our amount); oil 1; oregano 1; dried-parsley 1; salt 0.25; pepper 0.25; water 2
@@ -243,7 +243,7 @@ spaghetti 12; parmesan 2 (or pecorino, finely grated); butter 4 (soft); oil 1; s
 - Mash the butter, oil and cheese to a paste in a big bowl.
 - Toss in the hot spaghetti with splashes of the water until creamy. Finish with lots of pepper.
 
-# Spaghetti aglio e olio | 5 | 15 | 4 | italian, pasta, vegetarian, quick
+# Spaghetti aglio e olio | 5 | 15 | 4 | italian, pasta, vegetarian, quick, bluemed
 Garlic turned golden in olive oil, and not much else. Go easy on the chili flakes for kids.
 @ RecipeTin Eats | https://www.recipetineats.com/8-simple-classic-italian-pastas/ | 5 | 22
 spaghetti 16; garlic 10 (sliced); parmesan 1.5 (to serve, our amount); parsley 0.125 (chopped); flakes 3; oil 8; salt 1
@@ -307,7 +307,7 @@ shrimp 1 (raw, peeled); rice 1.33 (makes 4 cups cooked); egg 3 (beaten); pea-car
 - Cook the shrimp, peas and carrots in both oils over medium-high heat for 3 to 5 minutes, until the shrimp are pink. Set aside.
 - Scramble the eggs in the same pan, add the rice, soy sauce, salt and pepper, and cook 3 to 4 minutes until lightly browned. Stir everything together and top with green onions.
 
-# Bean and cheese burritos | 5 | 10 | 4 | mexican, vegetarian, quick, also-lunch
+# Bean and cheese burritos | 5 | 10 | 4 | mexican, vegetarian, quick, also-lunch, bluemed
 Makes eight, so two each. Extras freeze well.
 @ A Mindful Mom | https://amindfullmom.com/easy-bean-burritos/ | 5 | 39
 refried-bean 1; flour-tortilla 8 (large); cheddar 4 (shredded); rice 0.67 (makes 2 cups cooked); salsa 0.5; taco-seasoning 1
@@ -347,7 +347,7 @@ bone-in-chicken-thigh 2.4 (or drumsticks); rice 1.5 (to serve, our amount); red-
 - Bake 25 minutes. Turn the chicken, spoon over the juices, and start the rice.
 - Bake 25 to 35 minutes more, until sticky and at least 165°F.
 
-# Black bean quesadillas | 5 | 10 | 5 | mexican, vegetarian, quick, also-lunch
+# Black bean quesadillas | 5 | 10 | 5 | mexican, vegetarian, quick, also-lunch, bluemed
 Makes ten, two each. Stir, fold, crisp. They freeze well too.
 @ Budget Bytes | https://www.budgetbytes.com/hearty-black-bean-quesadillas/ | 4.74 | 311
 black-bean 1 (drained); flour-tortilla 10; cheddar 8 (shredded); corn 1; red-onion 0.5 (diced); garlic 1 (minced); cilantro 0.25 (chopped); taco-seasoning 4
@@ -411,7 +411,7 @@ chicken-thigh 1.5; rice 1.25 (to serve, our amount); brown-sugar 4; cayenne 0.5;
 - Heat the oil in a large skillet over medium heat.
 - Cook the chicken 5 to 7 minutes a side, until it reaches 165°F and the sugar has turned to a deep brown glaze.
 
-# White bean and spinach quesadillas | 10 | 10 | 2 | mexican, vegetarian, quick, also-lunch
+# White bean and spinach quesadillas | 10 | 10 | 2 | mexican, vegetarian, quick, also-lunch, bluemed
 Creamy, crisp, and the cheapest dinner here that isn't pasta.
 @ Budget Bytes | https://www.budgetbytes.com/creamy-white-bean-and-spinach-quesadillas/ | 4.93 | 122
 white-bean 1 (drained); flour-tortilla 4 (8 inch); monterey-jack 4 (or pepper jack, shredded); spinach 2 (chopped); sour-cream 0.5; chili-powder 0.75; cumin 0.25; garlic-powder 0.125; salt 0.125
@@ -477,7 +477,7 @@ ground-beef 1; flour-tortilla 8 (8 inch); cheddar 8 (shredded); onion 1 (chopped
 - Fill half of each tortilla with cheese, beef and more cheese, and fold it over.
 - Cook in a little butter over medium heat, turning once, until golden and melted. Rest a minute before cutting.
 
-# Baked caprese chicken | 5 | 25 | 4 | italian, chicken, bake, quick
+# Baked caprese chicken | 5 | 25 | 4 | italian, chicken, bake, quick, bluemed
 Melted mozzarella, tomato and plenty of fresh basil. A baguette soaks up the juices.
 @ Wholesome Yum | https://www.wholesomeyum.com/baked-chicken-caprese/ | 4.97 | 31
 chicken-breast 1.5 (our amount, 4 pieces); mozzarella 4; tomato 2 (thinly sliced); fresh-basil 0.5 (in ribbons); french-bread 1 (our addition); balsamic 2 (glaze if you have it); oil 2; salt 1; pepper 0.25
@@ -485,7 +485,7 @@ chicken-breast 1.5 (our amount, 4 pieces); mozzarella 4; tomato 2 (thinly sliced
 - Bake for about 20 minutes. Top with the mozzarella, then the tomato, and bake 5 to 10 minutes more, until the chicken reaches 165°F.
 - Rest for 5 minutes. Finish with the balsamic and basil, and serve with the bread.
 
-# One pot pasta and broccoli | 3 | 12 | 3 | italian, pasta, vegetarian, one-pot, quick
+# One pot pasta and broccoli | 3 | 12 | 3 | italian, pasta, vegetarian, one-pot, quick, bluemed
 The broccoli boils with the pasta, then gets mashed into a garlicky sauce.
 @ Skinnytaste | https://www.skinnytaste.com/easiest-pasta-and-broccoli-recipe/ | 4.64 | 46
 penne 12; broccoli 2.6 (in florets, about 6.5 cups); garlic 5 (chopped); parmesan 0.75 (grated); oil 2; salt 1; pepper 0.25
@@ -718,7 +718,110 @@ pork-shoulder 2.75 (boneless); crushed-tomato 1; wine 0.75 (dry red); onion 1 (c
 - Shred the pork, take out any big bits of fat, and stir it back into the sauce.
 - Boil the rigatoni, toss it with the ragu, and serve with parmesan.
 
-# Rotisserie chicken with roasted potatoes | 5 | 35 | 4/4 | american, sunday-easy, roast
+# Garlicky white beans with parmesan | 5 | 15 | 4 | mediterranean, bluemed, vegetarian, one-pot, quick, also-lunch
+Creamy beans and soft tomatoes with toast for the sauce. The original also has parsley, pecorino and cumin.
+@ The Mediterranean Dish | https://www.themediterraneandish.com/white-beans-recipe/ | 4.96 | 402
+white-bean 2 (drained); cherry-tomato 1 (halved); garlic 4 (minced); parmesan 2 (grated); lemon 0.5; bread 4 (toasted); oil 2; salt 0.5; pepper 0.25
+- Cook the garlic in the oil over medium heat for a minute or two, until just golden.
+- Add the beans, tomatoes, salt, pepper and half a cup of water. Cook for about 10 minutes, stirring now and then.
+- Stir in the parmesan and lemon juice. Finish with more oil and eat with the toast.
+
+# Simple lentil soup | 10 | 40 | 8/4 | mediterranean, bluemed, vegetarian, soup, freezer, also-lunch
+A big cheap pot that's even better the next day. Freezes well.
+@ A Couple Cooks | https://www.acouplecooks.com/lentil-soup/ | 4.9 | 20
+lentil 2.25 (1 bag); carrot 2 (chopped); celery 2 (chopped); onion 1 (diced); garlic 2 (minced); cumin 2; oil 2; water 10; salt 3
+- Cook the carrots, celery, onion and garlic in the oil over medium-high heat for 5 to 6 minutes.
+- Add the lentils, water, cumin and salt. Simmer for about 30 minutes, until the lentils are soft.
+- Taste for salt, and finish with a little olive oil.
+
+# Pasta and chickpea soup | 5 | 25 | 4 | italian, bluemed, vegetarian, one-pot, soup, quick
+Pasta e ceci, a thick Italian soup of chickpeas, tomato and greens. We swapped the kale for spinach and left out the basil, tomato paste and dried herbs.
+@ A Couple Cooks | https://www.acouplecooks.com/pasta-e-ceci-italian-chickpea-soup/ | 5 | 2
+chickpea 1 (drained); crushed-tomato 1; elbow 3; spinach 4; onion 1 (diced); garlic 4 (minced); parmesan 1 (grated); broth 4; oil 2; salt 0.5
+- Cook the onion in the oil over medium-high heat for 5 to 6 minutes, then add the garlic for a minute.
+- Add the broth, tomatoes, chickpeas and salt. Simmer for 10 minutes.
+- Add the pasta and cook until tender, 8 to 10 minutes. Stir in the spinach and parmesan.
+
+# Lentils and rice with crispy onions | 10 | 35 | 8/4 | mediterranean, bluemed, rice, vegetarian, freezer, also-lunch
+Mujadara. Four ingredients and about as cheap as dinner gets.
+@ Feel Good Foodie | https://feelgoodfoodie.net/recipe/mujadara/ | 4.98 | 1973
+lentil 2 (rinsed); rice 1 (rinsed and soaked); onion 2 (large, thinly sliced); cumin 2; oil 8; water 4.5; salt 1
+- Fry the onions in the oil over high heat, stirring, for about 20 minutes, until deep brown and crisp. Drain them and keep the oil.
+- Meanwhile, boil the lentils in the water, then cover and cook on medium-low for 15 minutes.
+- Add the drained rice and salt, stir once, cover, and cook for 15 more minutes without lifting the lid. Rest for 5.
+- Fluff with the cumin and the onion oil, and pile the onions on top.
+
+# Baked tilapia with tomatoes and feta | 10 | 20 | 4 | mediterranean, bluemed, seafood, bake, quick
+One dish in the oven, with bread or rice for the juices. We left out the shallot and capers.
+@ A Couple Cooks | https://www.acouplecooks.com/baked-tilapia/ | 4.9 | 32
+tilapia 1.5 (thawed); cherry-tomato 2 (halved); feta 4 (crumbled); lemon 1 (sliced); garlic 3 (minced); italian 3; oil 2; salt 0.75; pepper 0.25
+- Heat the oven to 425°F. Toss the tomatoes, garlic and lemon with half the oil in a baking dish, and add the feta.
+- Pat the fish dry, rub it with the rest of the oil, the salt and Italian seasoning, and lay it on top.
+- Bake for 20 to 25 minutes, until the fish flakes easily and reaches 145°F.
+
+# Sheet pan salmon, potatoes and green beans | 10 | 30 | 4 | mediterranean, bluemed, seafood, sheet-pan
+Everything gets the same lemon and parmesan sauce.
+@ Feel Good Foodie | https://feelgoodfoodie.net/recipe/sheet-pan-lemon-garlic-parmesan-salmon/ | 4.98 | 187
+salmon 1.5 (4 fillets, thawed); red-potato 1; green-bean 8; lemon 1.5 (juiced, 1/4 cup); parmesan 1 (grated); garlic 2 (minced); oil 2; salt 1; pepper 0.5
+- Heat the oven to 400°F. Boil the potatoes until tender, about 15 minutes.
+- Mix the lemon juice, parmesan, oil and garlic.
+- Spread the salmon, potatoes and green beans on a sheet pan, season, and brush with the sauce.
+- Bake for about 15 minutes, until the salmon flakes easily and reaches 145°F.
+
+# Pesto orzo with white beans | 10 | 30 | 4 | italian, bluemed, pasta, vegetarian, one-pot
+Creamy like risotto, without the stirring. We left out the lemon and garlic, since the pesto has plenty going on.
+@ Delish Knowledge | https://www.delishknowledge.com/pesto-orzo-with-white-beans/ | 5 | 5
+orzo 7 (1 cup); white-bean 1 (drained); pesto 16 (1 tub); spinach 2; onion 0.5 (diced); parmesan 2 (grated); broth 3; oil 2
+- Cook the onion in the oil over medium heat for 5 minutes.
+- Stir in the orzo, broth and pesto. Cover and cook on low for 15 to 20 minutes, stirring now and then.
+- Stir in the beans and spinach until it wilts, then the parmesan off the heat.
+
+# One pan Greek chicken and potatoes | 20 | 50 | 4 | mediterranean, bluemed, chicken, bake
+Lemon, garlic and oregano soak into the potatoes.
+@ Healthy Delicious | https://www.healthy-delicious.com/one-pan-greek-chicken-and-potatoes/ | 5 | 1
+bone-in-chicken-thigh 1; red-potato 2 (in 1-inch pieces); lemon 2 (juiced); garlic 7 (minced); feta 1.25 (crumbled); oregano 3; oil 4; salt 1; pepper 0.25
+- Heat the oven to 400°F. Toss everything but the feta in a baking pan and let it sit for 10 minutes.
+- Bake for 40 to 45 minutes, until the chicken is 165°F at the bone and the potatoes are tender.
+- Broil for 3 to 5 minutes to crisp the skin, then sprinkle with the feta.
+
+# Slow cooker minestrone | 15 | 420 | 6/4 | italian, bluemed, vegetarian, slow-cooker, soup, sunday, freezer
+Beans, cabbage and potatoes in tomato, going all day on low. Nice with bread and olive oil.
+@ Whole Foods Market | https://www.wholefoodsmarket.com/recipes/slow-cooker-minestrone
+white-bean 2 (drained); crushed-tomato 1; cabbage 0.25 (thinly sliced, about 3 cups); red-potato 1 (in small cubes); onion 1 (diced); garlic 5 (sliced); italian 2 (in place of fresh herbs); oil 1; water 2; salt 1
+- Cook the onion and garlic in the oil for about 5 minutes, until lightly golden.
+- Put everything in the slow cooker and stir.
+- Cover and cook for 7 to 8 hours on low, or about 4 on high, until the potatoes are very soft. Taste for salt.
+
+# Chickpeas and spinach in tomato sauce | 5 | 15 | 4 | italian, bluemed, vegetarian, one-pot, quick, also-lunch
+Five things, one pan. Scoop it up with toast.
+@ none
+chickpea 2 (drained); marinara 2; spinach 6; feta 3 (crumbled); bread 4 (toasted); oil 1
+- Warm the chickpeas in the oil over medium heat for 3 minutes, mashing a few.
+- Add the marinara and simmer for 10 minutes.
+- Stir in the spinach until it wilts. Top with the feta and serve with the toast.
+
+# Hummus, cucumber and feta pitas | 5 | 0 | 2 | lunch, bluemed, vegetarian, quick
+Cool and crunchy, and nothing to cook.
+@ none
+pita 2; hummus 5; cucumber 0.5 (sliced); feta 1.5 (crumbled)
+- Warm the pitas, split them, and spread with the hummus.
+- Fill with the cucumber and feta.
+
+# Tomato, mozzarella and pesto sandwiches | 5 | 0 | 2 | lunch, bluemed, sandwich, vegetarian, quick
+A caprese on good bread. Toast it if you like it melty.
+@ none
+bread 4; mozzarella 4 (sliced); tomato 1 (sliced); pesto 2
+- Spread the bread with the pesto.
+- Layer on the mozzarella and tomato, with a little salt.
+
+# Oatmeal with banana and peanut butter | 2 | 5 | 4 | breakfast, bluemed, vegetarian, quick
+Whole grains, fruit and nuts for well under a dollar.
+@ none
+oat 2; banana 2 (sliced); peanut-butter 0.25; water 4; salt 0.25
+- Simmer the oats in the water with the salt for about 5 minutes, stirring.
+- Top with the banana and a spoonful of peanut butter. Add a little honey if you want it sweeter.
+
+# Rotisserie chicken with roasted potatoes | 5 | 35 | 4/4 | american, sunday-easy, roast, bluemed
 A Costco chicken with crisp potatoes and green beans. Buy it a day or two ahead at most, or pull the meat off and freeze it.
 @ none
 rotisserie-chicken 4 (1 whole chicken); red-potato 1.5 (halved); frozen-green-bean 12; garlic 3 (minced); thyme 0.5; oil 3; salt 1; pepper 0.5
@@ -727,7 +830,7 @@ rotisserie-chicken 4 (1 whole chicken); red-potato 1.5 (halved); frozen-green-be
 - Fry the garlic in the rest of the oil for 30 seconds, add the green beans, and cook until hot.
 - Want the house to smell good? Simmer the bones with an onion and a carrot for a couple of hours. That's your broth for the week.
 
-# Slow roasted chicken with potatoes | 60 | 165 | 4/4 | american, sunday, roast
+# Slow roasted chicken with potatoes | 60 | 165 | 4/4 | american, sunday, roast, bluemed
 A whole chicken in a low oven, with potatoes and garlic soaking up the juices. Most of the prep is the chicken coming to room temperature.
 @ Female Foodie | https://www.femalefoodie.com/recipes/slow-roasted-chicken/ | 4.84 | 12
 whole-chicken 1 (about 4 lb); red-potato 1 (petite); garlic 10 (1 head, halved); thyme 1 (dried, in place of fresh herbs); oil 3; salt 2; pepper 0.5
@@ -736,7 +839,7 @@ whole-chicken 1 (about 4 lb); red-potato 1 (petite); garlic 10 (1 head, halved);
 - Roast for 2.5 to 3 hours, spooning the juices over now and then in the second half, until golden and 165°F in the thickest part.
 - Let it rest 10 to 15 minutes before carving.
 
-# Slow cooker lemon garlic chicken | 10 | 300 | 6/6 | american, slow-cooker, sunday, roast
+# Slow cooker lemon garlic chicken | 10 | 300 | 6/6 | american, slow-cooker, sunday, roast, bluemed
 A whole chicken with lemon and herbs, browned at the end, with a quick lemon sauce. The potatoes are our side.
 @ RecipeTin Eats | https://www.recipetineats.com/slow-cooker-lemon-garlic-roast-chicken/ | 4.95 | 92
 whole-chicken 1 (about 4 lb); lemon 1 (large, zest and juice); garlic 3 (minced); thyme 1; oregano 0.5; dried-parsley 0.5; cornstarch 1; red-potato 1.5 (our side); oil 2.5; salt 0.75; pepper 0.5

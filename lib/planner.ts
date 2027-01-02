@@ -1,5 +1,5 @@
 import { CATALOG, AISLES, type CatalogItem } from "@/lib/library/catalog";
-import { amountText, type Meal } from "@/lib/library";
+import { amountText, ingredientCount, type Meal } from "@/lib/library";
 
 export type Verdict = "adults" | "everyone" | "kids" | "skip";
 export type Who = "adults" | "everyone" | "kids" | "out";
@@ -101,15 +101,16 @@ export const homePeople = (plan: WeekPlan, day: number) =>
 const breakfastOptions = (meals: Map<string, Meal>, verdicts: Verdicts) =>
   [...meals.values()].filter((m) => m.tags.includes("breakfast") && verdicts[m.id] !== "skip");
 
-/** Which breakfast each day, Monday first: cereal and toast on weekdays, eggs at the weekend. */
-const BREAKFASTS = [0, 1, 0, 1, 0, 2, 2];
+/** Which breakfast each day, Monday first: mostly oatmeal and avocado toast, cereal once, sausage on Sunday. */
+const OATS = "oatmeal-with-banana-and-peanut-butter", TOAST = "avocado-toast-with-eggs", CEREAL = "honey-bunches-of-oats-with-banana", SAUSAGE = "sausage-eggs-and-toast";
+const BREAKFASTS = [OATS, TOAST, OATS, CEREAL, OATS, TOAST, SAUSAGE];
 
 export function breakfastFor(plan: WeekPlan, day: number, meals: Map<string, Meal>, verdicts: Verdicts = {}): string | null {
   const picked = plan.breakfasts?.[day];
   if (picked === null) return null;
   if (picked && meals.has(picked)) return picked;
   const all = breakfastOptions(meals, verdicts);
-  return all.length ? all[BREAKFASTS[day] % all.length].id : null;
+  return all.length ? (all.find((m) => m.id === BREAKFASTS[day]) ?? all[day % all.length]).id : null;
 }
 
 /** Pieces each person eats a day, for snacks and lunchboxes. */
@@ -459,9 +460,9 @@ const daysBetween = (a: string, b: string) => DAYS.findIndex((_, d) => addDays(a
 function protein(meal: Meal): string {
   const keys = meal.lines.map((l) => l.key ?? "");
   if (keys.some((k) => /chicken|drumstick/.test(k))) return "chicken";
-  if (keys.some((k) => /ground-beef|beef-chuck|sirloin/.test(k))) return "beef";
+  if (keys.some((k) => /ground-beef|beef-chuck|sirloin|meatballs/.test(k))) return "beef";
   if (keys.includes("ground-turkey")) return "turkey";
-  if (keys.some((k) => /pork|ham|bacon/.test(k))) return "pork";
+  if (keys.some((k) => /pork|ham|bacon|salami/.test(k))) return "pork";
   if (keys.some((k) => /sausage|pepperoni/.test(k))) return "sausage";
   if (keys.some((k) => /tilapia|shrimp|tuna|salmon/.test(k))) return "fish";
   return "meatless";
@@ -504,6 +505,14 @@ function rng(seed: number) {
   };
 }
 
+/** Beans, greens, whole grains, olive oil and fish. Most dinners should be one of these. */
+export const isBlueMed = (m?: Meal) => !!m?.tags.includes("bluemed");
+const BLUE_MED_NIGHTS = 5;
+/** Meat and poultry nights a week before it's too many. */
+const MEAT_NIGHTS = 2;
+/** A dollar or so for each ingredient past five, so simpler dinners come first. */
+const fuss = (m: Meal) => Math.max(0, ingredientCount(m) - 5) * 1.25;
+
 /** Penalties, in dollars, that keep a cheap week from being the same dinner seven times. */
 function sameness(nights: Night[], meals: Map<string, Meal>, recent: Set<string>, pastaMost: number): number {
   const kinds: Record<string, number> = {};
@@ -519,10 +528,10 @@ function sameness(nights: Night[], meals: Map<string, Meal>, recent: Set<string>
     kinds[kind] = (kinds[kind] ?? 0) + 1;
     styles[style] = (styles[style] ?? 0) + 1;
     if (kind === previous && kind !== "meatless") p += 2.5;
-    if (style === previousStyle && style !== "italian") p += 1.5;
+    if (style === previousStyle && style !== "italian" && style !== "mediterranean") p += 1.5;
     previous = kind;
     previousStyle = style;
-    for (const id of n.meals) if (recent.has(id)) p += 7;
+    for (const id of n.meals) if (recent.has(id)) p += 16;
   }
   // The same cut of meat twice a week shares a pack. Three times is a rut.
   const cuts: Record<string, number> = {};
@@ -531,14 +540,22 @@ function sameness(nights: Night[], meals: Map<string, Meal>, recent: Set<string>
     if (cut) cuts[cut] = (cuts[cut] ?? 0) + 1;
   }
   for (const c in cuts) p += Math.max(0, cuts[c] - 2) * 25;
-  for (const k in kinds) p += Math.max(0, kinds[k] - (k === "meatless" || k === "chicken" || k === "sausage" ? 3 : 2)) * 5;
+  for (const k in kinds) p += Math.max(0, kinds[k] - (k === "meatless" ? 5 : k === "chicken" ? 3 : 2)) * 5;
+  const dinners = nights.flatMap((n) => meals.get(n.meals[0]) ?? []);
+  p += Math.max(0, dinners.filter((m) => !isBlueMed(m)).length - (7 - BLUE_MED_NIGHTS)) * 14;
+  p += Math.max(0, dinners.filter((m) => !["fish", "meatless"].includes(protein(m))).length - MEAT_NIGHTS) * 6;
+  p += dinners.reduce((t, m) => t + fuss(m), 0);
+  // Fish once a week, and the same bean no more than once.
+  if (dinners.length >= 5 && !dinners.some((m) => protein(m) === "fish")) p += 14;
+  const beans = dinners.flatMap((m) => m.lines.find((l) => l.key && /lentil|bean$|chickpea/.test(l.key) && !/green-bean/.test(l.key))?.key ?? []);
+  p += (beans.length - new Set(beans).size) * 8;
   // Pasta is the cheapest thing here, so without a hard push it wins every night.
   const isPasta = nights.map((n) => n.meals.some((id) => meals.get(id)?.tags.includes("pasta")));
   p += Math.max(0, isPasta.filter(Boolean).length - pastaMost) * 40;
   p += isPasta.filter((x, i) => x && isPasta[i - 1]).length * 5;
   const potDinners = nights.filter((n) => meals.get(n.meals[0])?.tags.includes("rice-cooker")).length;
   p += Math.max(0, potDinners - 3) * 6;
-  for (const s in styles) p += Math.max(0, styles[s] - (s === "italian" ? 5 : 2)) * 3;
+  for (const s in styles) p += Math.max(0, styles[s] - (s === "italian" || s === "mediterranean" ? 5 : 2)) * 3;
   return p;
 }
 
@@ -600,7 +617,7 @@ function choicesFor(who: Who, meals: Map<string, Meal>, verdicts: Verdicts, day:
   }
   // Dinners nobody has sorted are fair game for adults when everything for them is already here.
   const ready = (w: Who, m: Meal) => w === "adults" && !verdicts[m.id] && !isSlow(m) && fromStock(m, 2, stock);
-  const pick = (w: Who) => [...meals.values()].filter((m) => !notDinner(m) && (eligible(w, verdicts[m.id]) || ready(w, m))).map((m) => m.id);
+  const pick = (w: Who) => [...meals.values()].filter((m) => !notDinner(m) && (eligible(w, verdicts[m.id]) || (!verdicts[m.id] && isBlueMed(m) && !isSlow(m)) || ready(w, m))).map((m) => m.id);
   const together = pick(who).map((id) => [id]);
   // The slow ones are saved for Sunday while there's plenty else.
   const quick = together.filter(([id]) => !isSlow(meals.get(id)));
@@ -847,8 +864,11 @@ export function fillLunches(plan: WeekPlan, input: LunchInput, days = [0, 1, 2, 
       if (!l.left && next.nights[d].meals.includes(l.meal)) p += 10;
     });
     for (const id in times) p += Math.max(0, times[id] - (id === "left" ? 3 : 2)) * 6;
-    // Left to price alone it's cheese and peanut butter forever, so aim for a real sandwich with meat each week.
-    if (days.length >= 4 && !lunches.some((l) => l && !l.left && meals.get(l.meal)?.tags.includes("deli"))) p += 16;
+    // Aim for a real sandwich each week. It doesn't have to have meat in it.
+    if (days.length >= 4 && !lunches.some((l) => l && !l.left && meals.get(l.meal)?.tags.includes("sandwich"))) p += 16;
+    // Leftovers of a good dinner count, and so do hummus pitas and the like.
+    const good = lunches.filter((l, d) => l && (l.left ? d > 0 && isBlueMed(meals.get(next.nights[d - 1].meals[0])) : isBlueMed(meals.get(l.meal)))).length;
+    if (days.length >= 4) p += Math.max(0, 4 - good) * 5;
     // A steady nudge that changes week to week, so the cheapest sandwich doesn't win every time.
     for (const id in times) if (id !== "left") p += (nudge(plan.weekStart + shake + id) * (shake ? 9 : 4) + (lastLunches?.has(id) ? 4 : 0)) * times[id];
     return spend(need, carried, bought) + p;
