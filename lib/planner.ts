@@ -514,6 +514,16 @@ const MEAT_NIGHTS = 2;
 const fuss = (m: Meal) => Math.max(0, ingredientCount(m) - 5) * 1.25;
 
 /** Penalties, in dollars, that keep a cheap week from being the same dinner seven times. */
+const PASTA = new Set(["spaghetti", "penne", "elbow", "orzo", "short-pasta", "shells", "rigatoni", "ziti", "fettuccine", "jumbo-shells", "lasagna-noodle", "egg-noodle", "tortellini", "ravioli"]);
+export const isPasta = (m?: Meal) => !!m && (m.tags.includes("pasta") || m.lines.some((l) => !!l.key && PASTA.has(l.key)));
+const pastaNight = (n: Night | undefined, meals: Map<string, Meal>) => !!n?.meals.some((id) => isPasta(meals.get(id)));
+
+/** Whether pasta on this night would be one too many for the week, or right next to another. */
+export function pastaFull(nights: Night[], day: number, meals: Map<string, Meal>, most: number): boolean {
+  if (most >= 7) return false;
+  return nights.filter((n, i) => i !== day && pastaNight(n, meals)).length >= most || pastaNight(nights[day - 1], meals) || pastaNight(nights[day + 1], meals);
+}
+
 function sameness(nights: Night[], meals: Map<string, Meal>, recent: Set<string>, pastaMost: number): number {
   const kinds: Record<string, number> = {};
   const styles: Record<string, number> = {};
@@ -550,9 +560,9 @@ function sameness(nights: Night[], meals: Map<string, Meal>, recent: Set<string>
   const beans = dinners.flatMap((m) => m.lines.find((l) => l.key && /lentil|bean$|chickpea/.test(l.key) && !/green-bean/.test(l.key))?.key ?? []);
   p += (beans.length - new Set(beans).size) * 8;
   // Pasta is the cheapest thing here, so without a hard push it wins every night.
-  const isPasta = nights.map((n) => n.meals.some((id) => meals.get(id)?.tags.includes("pasta")));
-  p += Math.max(0, isPasta.filter(Boolean).length - pastaMost) * 40;
-  p += isPasta.filter((x, i) => x && isPasta[i - 1]).length * 5;
+  const pasta = nights.map((n) => pastaNight(n, meals));
+  p += Math.max(0, pasta.filter(Boolean).length - pastaMost) * 40;
+  p += pasta.filter((x, i) => x && pasta[i - 1]).length * (pastaMost >= 7 ? 5 : 30);
   const potDinners = nights.filter((n) => meals.get(n.meals[0])?.tags.includes("rice-cooker")).length;
   p += Math.max(0, potDinners - 3) * 6;
   for (const s in styles) p += Math.max(0, styles[s] - (s === "italian" || s === "mediterranean" ? 5 : 2)) * 3;
@@ -688,18 +698,22 @@ export interface Swap {
 }
 
 /** Best replacements for one night, leaving the rest of the week alone. */
-export function swapsFor(plan: WeekPlan, day: number, input: Omit<PlanInput, "who" | "seed" | "weekStart" | "keep">, count = 4): Swap[] {
+/** What else could be for dinner, best for the week first, or strictly cheapest first. Pasta is left out once the week has enough of it. */
+export function swapsFor(plan: WeekPlan, day: number, input: Omit<PlanInput, "who" | "seed" | "weekStart" | "keep">, cheapest = false, count = 4): Swap[] {
   const { meals, verdicts, carried, recent, pastaMost } = input;
   const total = buildGroceries(plan, meals, carried, verdicts).total;
+  // Anything from the last two weeks goes to the back of the line.
+  const stale = (o: { meals: string[] }) => Number(o.meals.some((id) => recent.has(id)));
   const used = new Set(plan.nights.flatMap((n) => n.meals));
-  return choicesFor(plan.nights[day].who, meals, verdicts, day, recent, carried)
-    .filter((o) => o.length && !o.some((id) => used.has(id)))
+  const open = choicesFor(plan.nights[day].who, meals, verdicts, day, recent, carried).filter((o) => o.length && !o.some((id) => used.has(id)));
+  const other = pastaFull(plan.nights, day, meals, pastaMost) ? open.filter((o) => !o.some((id) => isPasta(meals.get(id)))) : open;
+  return (other.length ? other : open)
     .map((option) => {
       const nights = plan.nights.map((n, i) => (i === day ? { who: n.who, meals: option } : n));
       const g = buildGroceries({ ...plan, nights }, meals, carried, verdicts);
       return { meals: option, delta: g.total - total, shares: sharedOn(g, day), rank: g.total - [...g.lines, ...g.onHand].reduce((t, l) => t + athome(l.item, l.need, l.onHand), 0) + sameness(nights, meals, recent, pastaMost) + sundayBeef(day, meals.get(option[0])!) };
     })
-    .sort((a, b) => a.rank - b.rank)
+    .sort((a, b) => (cheapest ? stale(a) - stale(b) || a.delta - b.delta : a.rank - b.rank))
     .slice(0, count)
     .map(({ rank: _rank, ...s }) => s);
 }

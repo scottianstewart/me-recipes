@@ -10,6 +10,7 @@ import {
 import { actions, useStore, useTrip, useWeekPlan, type Swapped } from "@/lib/store";
 import { useSync } from "@/lib/sync";
 import { Thumb } from "./Bands";
+import { ShuffleIcon } from "./Icons";
 import { PeopleMark, WHO_LABEL } from "./People";
 import { WeekPicker } from "./WeekPicker";
 
@@ -78,6 +79,8 @@ function SideMeal({ label, name, title, href, open, locked, onLock, onToggle, on
 
 interface Choice { key: string; title: string; note?: string; delta: number; pick: string[] | Lunch }
 
+/** Suggestions shown at a time. Shuffle brings the next ones. */
+const BATCH = 4;
 /** Search results shown before asking for a narrower search. */
 const SHOWN = 12;
 
@@ -94,6 +97,7 @@ function Swaps({ name, plan, slot, day, input, meals, choices, onPick }: {
   onPick: (pick: string[] | Lunch) => void;
 }) {
   const [typed, setTyped] = useState("");
+  const [round, setRound] = useState(0);
   const words = typed.trim();
   const found = useMemo(() => (words ? searchMeals(meals.values(), words) : []), [meals, words]);
   const results = useMemo((): Choice[] => {
@@ -106,15 +110,24 @@ function Swaps({ name, plan, slot, day, input, meals, choices, onPick }: {
       return { key: m.id, title: m.title, note, delta: deltas[i], pick: [m.id] };
     });
   }, [found, plan, slot, day, input]);
-  const list = words ? results : choices;
+  // They come cheapest first, so every shuffle is the cheapest of what's left. Then it starts over.
+  const start = (round % Math.max(1, Math.ceil(choices.length / BATCH))) * BATCH;
+  const batch = choices.slice(start, start + BATCH);
+  const shown = words ? results : batch;
   return (
     <div className="swaps">
       <input
         type="search" className="search" value={typed} onChange={(e) => setTyped(e.target.value)}
         aria-label={`Search all recipes for ${name}`} placeholder="Search all recipes"
       />
+      {!words && choices.length > BATCH && (
+        <div className="shuffle">
+          <p className="quiet" role="status">{start ? "Next cheapest for your week" : "Cheapest for your week"}</p>
+          <button className="btn" onClick={() => setRound(round + 1)}><ShuffleIcon />Shuffle</button>
+        </div>
+      )}
       <ul>
-        {list.map((c) => (
+        {shown.map((c) => (
           <li key={c.key}>
             <button onClick={() => onPick(c.pick)}>
               <span><strong>{c.title}</strong>{c.note && <small>{c.note}</small>}</span>
@@ -122,7 +135,7 @@ function Swaps({ name, plan, slot, day, input, meals, choices, onPick }: {
             </button>
           </li>
         ))}
-        {!list.length && <li className="quiet">{words ? "No recipes match. Try another word." : "No suggestions for this one. Search for any recipe."}</li>}
+        {!shown.length && <li className="quiet">{words ? "No recipes match. Try another word." : "No suggestions for this one. Search for any recipe."}</li>}
         {words && found.length > SHOWN && <li className="quiet">{found.length - SHOWN} more match. Keep typing to narrow it down.</li>}
       </ul>
     </div>
@@ -152,7 +165,7 @@ export default function WeekView() {
     const { slot, day } = open;
     const title = (id: string) => w.meals.get(id)!.title;
     if (slot === "dinner")
-      return swapsFor(w.plan, day, w).map((o) => ({
+      return swapsFor(w.plan, day, w, true, Infinity).map((o) => ({
         key: o.meals.join(), title: o.meals.map(title).join(" + "), delta: o.delta, pick: o.meals,
         note: o.shares.length ? `Shares ${list(o.shares.slice(0, 2))}` : "Shares nothing this week",
       }));

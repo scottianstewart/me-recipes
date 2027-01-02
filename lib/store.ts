@@ -4,7 +4,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { LIBRARY, applyEdit, toggleShortcut, whyHidden, type Edit, type Meal } from "@/lib/library";
 import { CATALOG } from "@/lib/library/catalog";
 import {
-  addDays, buildGroceries, carriedInto, currentWeek, DAYS, daysGone, fillLunches, generatePlan, houseMeals, isBlueMed, isLocked, isSlow, keptNights, movedMeals,
+  addDays, buildGroceries, carriedInto, currentWeek, DAYS, daysGone, fillLunches, generatePlan, houseMeals, isBlueMed, isLocked, isPasta, isSlow, keptNights, movedMeals, pastaFull,
   openLunches, repairLunches, settleWeek, stockOn, SUNDAY, sundayExtra, swapsFor, withMeal,
   todayIs, type Groceries, type Lunch, type Night, type Pantry, type Slot, type Verdict, type WeekPlan, type Who,
 } from "@/lib/planner";
@@ -31,7 +31,7 @@ export interface State {
 }
 
 const KEY = "my-recipes:v1";
-export const EMPTY: State = { verdicts: {}, plans: {}, custom: [], edits: {}, never: ["mushrooms", "scallops"], most: 8, pastaMost: 7, cooked: [], placed: [], pantry: {}, house: null };
+export const EMPTY: State = { verdicts: {}, plans: {}, custom: [], edits: {}, never: ["mushrooms", "scallops"], most: 8, pastaMost: 2, cooked: [], placed: [], pantry: {}, house: null };
 
 let state: State | null = null;
 const listeners = new Set<() => void>();
@@ -166,6 +166,32 @@ function blueMedWeeks(s: State): State {
   return { ...s, plans, placed: [...s.placed, "blue-med"] };
 }
 
+/** Trades pasta nights past the limit, or back to back, for the cheapest thing that fits. Locked, past and already bought ones stay. */
+function easePasta(s: State): State {
+  let plans = { ...s.plans };
+  for (const week of Object.keys(plans).filter((w) => w >= currentWeek() && !plans[w].checked.length).sort()) {
+    const inputs = inputsFor({ ...s, plans }, week);
+    let plan = plans[week];
+    for (let day = 6; day >= daysGone(week); day--) {
+      const n = plan.nights[day];
+      if (n.who === "out" || n.have || isLocked(plan, "dinner", day) || !n.meals.some((id) => isPasta(inputs.meals.get(id)))) continue;
+      if (!pastaFull(plan.nights, day, inputs.meals, s.pastaMost)) continue;
+      const meals = swapsFor(plan, day, inputs, false, 1)[0]?.meals;
+      if (meals) plan = withMeal(plan, "dinner", day, meals);
+    }
+    if (plan === plans[week]) continue;
+    plans[week] = repairLunches(plan, inputs);
+    plans = withNextMonday({ ...s, plans }, plans, week);
+  }
+  return { ...s, plans };
+}
+
+/** Once, brings back a limit on pasta. It can be changed on the Recipes page. */
+function pastaTwice(s: State): State {
+  if (s.placed.includes("pasta-twice") || !Object.keys(s.plans).length) return s;
+  return { ...easePasta({ ...s, pastaMost: Math.min(s.pastaMost, 2) }), placed: [...s.placed, "pasta-twice"] };
+}
+
 /** Once, gives the Sundays already planned something slow. */
 function slowSundays(s: State): State {
   if (s.placed.includes("slow-sundays") || !Object.keys(s.plans).length) return s;
@@ -175,7 +201,7 @@ function slowSundays(s: State): State {
     const night = plan.nights[SUNDAY];
     const inputs = inputsFor({ ...s, plans }, week);
     if (night.have || night.who === "out" || isLocked(plan, "dinner", SUNDAY) || isSlow(inputs.meals.get(night.meals[0]))) continue;
-    const pick = swapsFor(plan, SUNDAY, inputs, 1)[0];
+    const pick = swapsFor(plan, SUNDAY, inputs, false, 1)[0];
     if (pick) plans[week] = withMeal(plan, "dinner", SUNDAY, pick.meals);
   }
   return { ...s, plans, placed: [...s.placed, "slow-sundays"] };
@@ -200,7 +226,7 @@ function addLunches(s: State): State {
   return { ...s, plans };
 }
 
-const tidy = (saved: Partial<State>): State => addLunches(blueMedWeeks(mondayLeftovers(rotisserieSundays(slowSundays(placeAlready(agreedDays(untilJanuary2(replaceNever(fromPhotos(dropMissing({ ...EMPTY, ...saved })))))))))));
+const tidy = (saved: Partial<State>): State => addLunches(pastaTwice(blueMedWeeks(mondayLeftovers(rotisserieSundays(slowSundays(placeAlready(agreedDays(untilJanuary2(replaceNever(fromPhotos(dropMissing({ ...EMPTY, ...saved }))))))))))));
 
 export function read(): State {
   if (state) return state;
@@ -284,7 +310,7 @@ function replaceNever(s: State): State {
     plans[week].nights.forEach((night, day) => {
       if (night.have || !night.meals.some((id) => whyHidden(inputs.meals.get(id)!, s.never, s.most))) return;
       const plan = plans[week];
-      const meals = swapsFor(plan, day, inputs, 1)[0]?.meals ?? [];
+      const meals = swapsFor(plan, day, inputs, false, 1)[0]?.meals ?? [];
       plans[week] = { ...plan, nights: plan.nights.map((n, i) => (i === day ? { ...n, meals } : n)) };
     });
   }
@@ -328,7 +354,7 @@ function withWho(s: State, plan: WeekPlan, day: number, who: Who): WeekPlan {
   const kept = plan.nights[day].meals;
   const v = s.verdicts[kept[0]];
   if (kept.length === 1 && (v === "everyone" || v === who || (!v && isBlueMed(mealMap(s.custom, s.edits).get(kept[0]))) || (!v && day === SUNDAY && isSlow(mealMap(s.custom, s.edits).get(kept[0]))))) nights[day].meals = kept;
-  else nights[day].meals = swapsFor(next, day, inputsFor(s, plan.weekStart), 1)[0]?.meals ?? [];
+  else nights[day].meals = swapsFor(next, day, inputsFor(s, plan.weekStart), false, 1)[0]?.meals ?? [];
   return next;
 }
 
@@ -361,7 +387,7 @@ export const actions = {
 
   setMost: (most: number) => update((s) => replaceNever({ ...s, most })),
 
-  setPastaMost: (pastaMost: number) => update(() => ({ pastaMost })),
+  setPastaMost: (pastaMost: number) => update((s) => easePasta({ ...s, pastaMost })),
 
   saveEdit: (id: string, edit: Edit | null) =>
     update((s) => {

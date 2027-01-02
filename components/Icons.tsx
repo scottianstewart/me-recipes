@@ -49,6 +49,15 @@ export const CloseIcon = ({ size = 18, strokeWidth = 2.5, className }: IconProps
   </svg>
 );
 
+export const ShuffleIcon = ({ size = 18, strokeWidth = 2, className }: IconProps) => (
+  <svg {...base(size, strokeWidth, className)}>
+    <path d="M3 7h3.5c5 0 6 10 11 10H21" />
+    <path d="M3 17h3.5c1.6 0 2.8-1 3.8-2.4M13.7 9.4C14.7 8 15.9 7 17.5 7H21" />
+    <polyline points="18 4 21 7 18 10" />
+    <polyline points="18 14 21 17 18 20" />
+  </svg>
+);
+
 export const SearchIcon = ({ size = 18, strokeWidth = 2.25, className }: IconProps) => (
   <svg {...base(size, strokeWidth, className)}>
     <circle cx="11" cy="11" r="7" />

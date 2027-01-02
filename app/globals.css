@@ -138,9 +138,9 @@ small { font-size: 0.875rem; color: var(--ink-2); }
 .who button:hover { color: var(--ink-2); }
 .who button[aria-checked="true"] { color: var(--accent); }
 .who .people { height: 1.0625rem; width: auto; }
-.night-meal, .recipes a, .swaps button { display: flex; align-items: center; gap: 1rem; width: 100%; text-align: left; text-decoration: none; }
+.night-meal, .recipes a, .swaps li button { display: flex; align-items: center; gap: 1rem; width: 100%; text-align: left; text-decoration: none; }
 .night-meal { padding: 0.125rem 0; }
-.night-meal > span:last-child, .recipes a > span:first-of-type, .swaps button > :first-child { flex: 1; min-width: 0; }
+.night-meal > span:last-child, .recipes a > span:first-of-type, .swaps li button > :first-child { flex: 1; min-width: 0; }
 .night-meal strong, .recipes strong, .swaps strong { display: block; font: 500 1.375rem/1.2 var(--serif); letter-spacing: -0.01em; text-wrap: balance; }
 .night-meal small { display: block; margin-top: 0.25rem; }
 .night-meal:hover strong, .recipes a:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
@@ -159,15 +159,18 @@ p.use-rest .link { display: inline; min-height: 0; padding: 0.5rem 0; }
 .use-rest .swaps { margin: 0 0 0.75rem; }
 .use-rest .swaps li { padding: 0; }
 .use-rest .swaps small { display: block; }
+.shuffle { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.shuffle p { margin: 0; }
+.shuffle .btn { display: inline-flex; flex: none; align-items: center; gap: 0.5rem; }
 .swaps ul { margin: 0; padding: 0; list-style: none; }
 .swaps small { display: block; }
 .swaps li + li { border-top: 1px solid var(--line); }
 .night-foot p { flex: 1; }
 .night-foot .link { flex: none; }
 .swaps li.quiet { padding: 1rem 0; }
-.swaps button { padding: 0.75rem 0; border: 0; background: none; font-size: 0.9375rem; }
+.swaps li button { padding: 0.75rem 0; border: 0; background: none; font-size: 0.9375rem; }
 .swaps strong { font-size: 1.125rem; }
-.swaps button:hover strong { text-decoration: underline; text-decoration-thickness: 1px; }
+.swaps li button:hover strong { text-decoration: underline; text-decoration-thickness: 1px; }
 
 /* ---- Groceries ---- */
 .aisle { margin-top: 2.5rem; }
