@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { mealsFrom } from "@/lib/ideas";
+import { neverIn, scaledIngredients, timeText, totalMinutes, type Meal } from "@/lib/library";
 import { AISLES, CATALOG } from "@/lib/library/catalog";
 import {
   addDays, breakfastFor, currentWeek, DAYS_LONG, dayText, todayIs, daysGone, fromKitchen, homePeople, HOUSEHOLD, kidLunch, kidsNeedLunch, list, money, stockOn, type FromKitchen, type Slot, type WeekPlan,
@@ -41,6 +43,9 @@ function Amount({ id, qty }: { id: string; qty: number }) {
   );
 }
 
+/** Claude's ideas last until the page is reloaded, so looking at another tab doesn't lose them. */
+let lastIdeas: Meal[] = [];
+
 /** What's at home, and what it would make. */
 export default function KitchenView() {
   const week = currentWeek();
@@ -51,6 +56,10 @@ export default function KitchenView() {
   const [all, setAll] = useState(false);
   const [kind, setKind] = useState<Slot | null>(null);
   const [until, setUntil] = useState("");
+  const [made, setMade] = useState<Meal[]>(lastIdeas);
+  const [want, setWant] = useState("");
+  const [thinking, setThinking] = useState(false);
+  const [problem, setProblem] = useState("");
   const [added, setAdded] = useState<(Swapped & { id: string; week: string; text: string }) | null>(null);
   const today = daysGone(week) - 1;
 
@@ -72,6 +81,12 @@ export default function KitchenView() {
     ? Object.values(CATALOG).filter((c) => c.packSize > 0 && c.stock === c.key && !(c.key in stock) && [c.name, ...c.aliases].some((n) => n.toLowerCase().includes(words))).slice(0, 6)
     : [];
 
+  /** Claude's ideas join the recipes once you want one. */
+  const keep = (meal: Meal) => {
+    actions.addMeal(meal);
+    actions.setVerdict(meal.id, "everyone");
+  };
+
   const idea = ({ meal, uses, missing, cost }: FromKitchen) => {
     const slot = slotOf(meal);
     const one = KINDS.find((k) => k.slot === slot)!.one;
@@ -85,9 +100,17 @@ export default function KitchenView() {
     const days = [...(plan ? [{ p: plan, of: week, from: today }] : []), ...(trip?.next ? [{ p: trip.next, of: addDays(week, 7), from: 0 }] : [])]
       .flatMap(({ p, of, from }) => p.nights.flatMap((n, d) => (d < from ? [] : [{ p, of, d, n, name: of === week ? (d === today ? "Today" : DAYS_LONG[d]) : `Next ${DAYS_LONG[d]}` }])));
     const on = days.find(({ p, d }) => now(p, d).includes(meal.id));
+    const saved = s.all.has(meal.id);
     return (
       <li key={meal.id}>
-        <Link href={`/recipes/${meal.id}?for=${people}`}>{meal.title}</Link>
+        {saved ? <Link href={`/recipes/${meal.id}?for=${people}`}>{meal.title}</Link> : (
+          <details>
+            <summary>{meal.title}<small>{timeText(totalMinutes(meal))}. {meal.description}</small></summary>
+            <ul>{scaledIngredients(meal, people).map((l, i) => <li key={i}>{[l.amount, l.item].filter(Boolean).join(" ")}{l.notes && `, ${l.notes}`}</li>)}</ul>
+            <ol>{meal.steps.map((x, i) => <li key={i}>{x}</li>)}</ol>
+            <button className="link" onClick={() => keep(meal)}>Save this recipe</button>
+          </details>
+        )}
         <p className="quiet">
           Uses {list(uses.slice(0, 4).map((k) => CATALOG[k].name))}.
           {missing.length > 0 && ` Buy ${list(missing.map((m) => m.name))}${cost ? `, about ${money(cost)}` : ""}.`}
@@ -101,6 +124,7 @@ export default function KitchenView() {
             aria-label={`Put ${meal.title} on the plan`} value=""
             onChange={(e) => {
               const { of, d, name } = days[Number(e.target.value)];
+              if (!saved) keep(meal);
               const done = actions.swapMeal(of, slot, d, [meal.id]);
               setAdded({ ...done, id: meal.id, week: of, text: `${name}\u2019s ${one} is set.${done.moved.length ? " Some other meals changed to fit." : ""}` });
             }}
@@ -117,7 +141,29 @@ export default function KitchenView() {
     );
   };
 
-  const wanted = ideas.filter((x) => !kind || slotOf(x.meal) === kind);
+  const think = async () => {
+    setThinking(true);
+    setProblem("");
+    try {
+      const seen = [...made.map((m) => m.title), ...ideas.filter((x) => !x.missing.length).map((x) => x.meal.title)];
+      const res = await fetch("/api/ideas", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stock, people, kind: kind === "kids" ? "lunch" : kind, want, never: s.never, most: s.most, avoid: seen.slice(0, 60) }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || "That took too long. Try again.");
+      const fresh = mealsFrom(body.ideas, stock, people, seen).filter((m) => !neverIn(m, s.never));
+      if (!fresh.length) setProblem("Nothing new came to mind. Try asking for something specific, or add more of what you have.");
+      lastIdeas = [...fresh, ...made];
+      setMade(lastIdeas);
+    } catch (e) {
+      setProblem(e instanceof TypeError ? "Can\u2019t connect. Check your signal and try again." : (e as Error).message);
+    } finally {
+      setThinking(false);
+    }
+  };
+  const fresh = fromKitchen(new Map(made.filter((m) => !kind || slotOf(m) === (kind === "kids" ? "lunch" : kind)).map((m) => [m.id, m])), {}, stock, people);
+  const wanted = ideas.filter((x) => !made.some((m) => m.id === x.meal.id) && (!kind || slotOf(x.meal) === kind));
   const ready = wanted.filter((x) => !x.missing.length);
   const nearly = wanted.filter((x) => x.missing.length);
   const shown = all ? nearly : nearly.slice(0, 6);
@@ -134,6 +180,15 @@ export default function KitchenView() {
             <button key={k.slot} aria-pressed={kind === k.slot} onClick={() => { setKind(k.slot); setAll(false); }}>{k.label}</button>
           ))}
         </div>
+        <form className="think" onSubmit={(e) => { e.preventDefault(); think(); }}>
+          <h3>Think up something new</h3>
+          <p className="quiet">Claude looks at everything you have and comes up with meals that aren&apos;t in your recipes.</p>
+          <input type="text" className="search" maxLength={200} aria-label="What you feel like" placeholder="Feel like anything? Cozy, quick, spicy" value={want} onChange={(e) => setWant(e.target.value)} />
+          <button className="btn btn-main" disabled={thinking || !Object.keys(stock).length}>{thinking ? "Thinking it over" : made.length ? "More ideas" : "Give me ideas"}</button>
+          <p role="status">{thinking ? "This can take up to a minute." : problem}</p>
+        </form>
+        {fresh.length > 0 && <ul className="makes">{fresh.map(idea)}</ul>}
+
         <h3>You have everything{ready.length > 0 && <small className="num">{ready.length}</small>}</h3>
         {ready.length ? <ul className="makes">{ready.map(idea)}</ul> : <p className="quiet">Nothing right now. Add what you have below.</p>}
 
