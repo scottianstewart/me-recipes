@@ -620,6 +620,16 @@ meatballs 16; japanese-bbq 0.5; short-rice 1.33 (dry); frozen-veg 12; seaweed 2 
 - Uncover, pour in the sauce, and let it bubble until it coats them.
 - Cook the vegetables as the bag says. Serve it all over rice with crumbled seaweed.
 
+# Freezer bag curry udon | 10 | 10 | 2/1 | japanese, noodles, one-pot, quick, freezer, yours
+Chewy udon in Japanese curry broth, cooked straight from a freezer bag or fresh. One bag is one bowl, and a 5 pack of udon makes five.
+@ none
+frozen-udon 2 (1 pack a bag); rotisserie-chicken 1 (shredded, half a cup a bag); onion 0.5 (thinly sliced); carrot 1 (thinly sliced); bok-choy 2 (sliced, 1 a bag); curry-roux 0.2 (2 blocks, 1 a bag); broth 3 (1.5 cups a bag)
+- For each bag, put the chicken, onion, carrot and bok choy in a freezer bag. Lay the frozen udon on top with a curry block, wrapped so it's easy to find. Press out the air and freeze, or cook it now.
+- To cook, bring the broth to a boil. Take out the curry block and add everything else, still frozen.
+- Simmer for 5 to 7 minutes, loosening the noodles, until the carrots are tender and the chicken is steaming hot, 165°F.
+- Turn off the heat and stir in the curry block until it melts. Simmer on low for 1 to 2 minutes, until thick and glossy. Add a splash of broth if it's too thick.
+- Thinly sliced raw beef, pork or chicken works too. Spread it flat in the bag, and simmer until it's cooked through, 165°F for chicken.
+
 # Udon soup with egg and vegetables | 5 | 15 | 2 | japanese, asian, noodles, quick, also-lunch
 Udon in a quick soy broth with carrots and an egg.
 @ none

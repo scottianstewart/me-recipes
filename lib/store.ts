@@ -196,6 +196,18 @@ function easePasta(s: State): State {
   return { ...s, plans };
 }
 
+/** Once, puts the curry udon on this weekend: Saturday dinner, or Sunday if Saturday is spoken for. */
+function curryUdon(s: State): State {
+  const week = "2026-12-28", id = "freezer-bag-curry-udon";
+  const plan = s.plans[week];
+  if (s.placed.includes("curry-udon") || !Object.keys(s.plans).length) return s;
+  s = { ...s, verdicts: { ...s.verdicts, [id]: "everyone" }, placed: [...s.placed, "curry-udon"] };
+  const day = plan && [5, 6].find((d) => addDays(week, d) >= todayIs() && plan.nights[d].who !== "out" && !plan.nights[d].have && !isLocked(plan, "dinner", d));
+  if (!plan || day === undefined || plan.nights.some((n) => n.meals.includes(id))) return s;
+  const put = repairLunches(withLock(withMeal(plan, "dinner", day, [id]), "dinner", day, true), inputsFor(s, week));
+  return { ...s, plans: withNextMonday(s, { ...s.plans, [week]: put }, week) };
+}
+
 /** Once, puts the bouillon you asked for on the Costco list. */
 function addBouillon(s: State): State {
   if (s.placed.includes("bouillon") || !Object.keys(s.plans).length) return s;
@@ -248,7 +260,7 @@ function addLunches(s: State): State {
   return { ...s, plans };
 }
 
-const tidy = (saved: Partial<State>): State => addLunches(addBouillon(shopSaturday(pastaTwice(blueMedWeeks(mondayLeftovers(rotisserieSundays(slowSundays(placeAlready(agreedDays(untilJanuary2(replaceNever(fromPhotos(dropMissing({ ...EMPTY, ...saved }))))))))))))));
+const tidy = (saved: Partial<State>): State => addLunches(curryUdon(addBouillon(shopSaturday(pastaTwice(blueMedWeeks(mondayLeftovers(rotisserieSundays(slowSundays(placeAlready(agreedDays(untilJanuary2(replaceNever(fromPhotos(dropMissing({ ...EMPTY, ...saved })))))))))))))));
 
 export function read(): State {
   if (state) return state;

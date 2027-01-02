@@ -28,6 +28,7 @@ cabbage|green cabbage|produce|head|1|1 head|~4.49|#B9D48B|1|cabbage|cup=0.125,ea
 coleslaw|coleslaw mix|produce|oz|9|9 oz bag|2.49|#B9D48B|0|coleslaw|cup=2.5
 broccoli|broccoli|produce|head|1|1 head|~2.49|#3F7D3A|0|broccoli florets|cup=0.4,lb=1.2,each=1
 cauliflower|cauliflower|produce|head|1|1 head|~4.49|#EDE7D3|0|cauliflower florets|cup=0.2,each=1
+bok-choy|baby bok choy|produce|each|4|1 bag|~2.99|#7FA65A|0|bok choy|
 spinach|baby spinach|produce|oz|6|6 oz bag|1.99|#2F7A45|0|spinach|cup=1
 kale|kale|produce|bunch|1|1 bunch|~1.99|#2C5E3F|0||cup=0.2
 romaine|romaine|produce|head|3|3 pack|2.99|#8CB85C|0|lettuce,romaine lettuce|cup=0.2,each=1
@@ -197,6 +198,7 @@ pea|frozen peas|frozen|cup|3.5|16 oz bag|1.99|#6DB04E|2|peas|
 corn|frozen corn|frozen|cup|3.5|16 oz bag|2.29|#F8CC3A|2|corn,corn kernels|can=1.5
 frozen-broccoli|frozen broccoli florets|frozen|oz|12|12 oz bag|~2.49|#3F7D3A|2|frozen broccoli|lb=16
 frozen-green-bean|frozen green beans|frozen|oz|24|24 oz bag|2.49|#5E9E4C|2||lb=16
+frozen-udon|frozen sanuki udon|frozen|each|5|5 pack, from an Asian market|~5.99|#EFE3C8|2|frozen udon,sanuki udon|
 frozen-veg|frozen mixed vegetables|frozen|oz|12|12 oz bag|~2.49|#8FA94A|2|frozen vegetables,mixed vegetables|lb=16
 pea-carrot|frozen peas and carrots|frozen|oz|12|12 oz bag|~2.49|#C99A3A|2|peas and carrots|lb=16
 edamame|frozen shelled edamame|frozen|cup|2|10 oz bag|~2.99|#86BF5A|2||
