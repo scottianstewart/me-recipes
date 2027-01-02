@@ -7,7 +7,7 @@ import {
   addDays, breakfastFor, breakfastSwaps, cookFor, currentWeek, DAYS_LONG, daysGone, dayText, homePeople, HOUSEHOLD, kidLunch, kidLunchSwaps, isLocked, isSlow, kidsNeedLunch, lunchPeople, lunchSwaps, money, pickDeltas, sharedOn, shortDay, SUNDAY, sundayExtra, swapsFor, todayIs, WEEKLY_BUDGET, MONTHLY_BUDGET, weekLabel,
   list, type Groceries, type Lunch, type Slot, type WeekPlan, type Who,
 } from "@/lib/planner";
-import { actions, useStore, useTrip, useWeekPlan, type Swapped } from "@/lib/store";
+import { actions, extrasNow, useStore, useTrip, useWeekPlan, type Swapped } from "@/lib/store";
 import { useSync } from "@/lib/sync";
 import { Thumb } from "./Bands";
 import { ShuffleIcon } from "./Icons";
@@ -395,7 +395,7 @@ export default function WeekView() {
         <>
           <section className="tally" aria-label="Cost">
             <p>
-              <strong className="num">{money((trip?.groceries ?? g).total)}</strong>{" "}
+              <strong className="num">{money((trip?.groceries ?? g).total + (isCurrent ? extrasNow(s).reduce((t, x) => t + (x.price ?? 0), 0) : 0))}</strong>{" "}
               {trip ? (
                 <>to spend on {dayText(trip.on)}, for everything through {dayText(trip.last)}. {trip.house && "Until then you\u2019re eating from the house. "}</>
               ) : <>for all the week&apos;s meals and fruit. </>}

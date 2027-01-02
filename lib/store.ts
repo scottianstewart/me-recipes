@@ -30,10 +30,18 @@ export interface State {
   house: { from: string; until: string } | null;
   /** The day of the next big shop. The plan and the list run from there. */
   shop: string | null;
+  /** Things added to the list by hand. They stay until the day after they're ticked. */
+  extras: Record<string, Extra>;
 }
 
+export interface Extra { text: string; costco: boolean; price?: number; got: string | null }
+
+/** What's on the list by hand right now. */
+export const extrasNow = (s: Pick<State, "extras">) =>
+  Object.entries(s.extras).filter(([, x]) => !x.got || x.got >= todayIs()).map(([id, x]) => ({ id, ...x })).sort((a, b) => a.id.localeCompare(b.id));
+
 const KEY = "my-recipes:v1";
-export const EMPTY: State = { verdicts: {}, plans: {}, custom: [], edits: {}, never: ["mushrooms", "scallops"], most: 8, pastaMost: 2, cooked: [], placed: [], pantry: {}, house: null, shop: null };
+export const EMPTY: State = { verdicts: {}, plans: {}, custom: [], edits: {}, never: ["mushrooms", "scallops"], most: 8, pastaMost: 2, cooked: [], placed: [], pantry: {}, house: null, shop: null, extras: {} };
 
 let state: State | null = null;
 const listeners = new Set<() => void>();
@@ -188,6 +196,12 @@ function easePasta(s: State): State {
   return { ...s, plans };
 }
 
+/** Once, puts the bouillon you asked for on the Costco list. */
+function addBouillon(s: State): State {
+  if (s.placed.includes("bouillon") || !Object.keys(s.plans).length) return s;
+  return { ...s, extras: { ...s.extras, bouillon: { text: "Better Than Bouillon, chicken, 21 oz", costco: true, price: 9.49, got: null } }, placed: [...s.placed, "bouillon"] };
+}
+
 /** Once, sets the January 2 shop. */
 function shopSaturday(s: State): State {
   if (s.placed.includes("shop-january-2") || !Object.keys(s.plans).length) return s;
@@ -234,7 +248,7 @@ function addLunches(s: State): State {
   return { ...s, plans };
 }
 
-const tidy = (saved: Partial<State>): State => addLunches(shopSaturday(pastaTwice(blueMedWeeks(mondayLeftovers(rotisserieSundays(slowSundays(placeAlready(agreedDays(untilJanuary2(replaceNever(fromPhotos(dropMissing({ ...EMPTY, ...saved })))))))))))));
+const tidy = (saved: Partial<State>): State => addLunches(addBouillon(shopSaturday(pastaTwice(blueMedWeeks(mondayLeftovers(rotisserieSundays(slowSundays(placeAlready(agreedDays(untilJanuary2(replaceNever(fromPhotos(dropMissing({ ...EMPTY, ...saved }))))))))))))));
 
 export function read(): State {
   if (state) return state;
@@ -549,6 +563,15 @@ export const actions = {
     }),
 
   /** Says how much of something is at home right now. */
+  addExtra: (text: string, costco: boolean) =>
+    update((s) => ({ extras: { ...Object.fromEntries(extrasNow(s).map(({ id, ...x }) => [id, x])), [`x${Date.now().toString(36)}`]: { text, costco, got: null } } })),
+  tickExtra: (id: string, on: boolean) => update((s) => ({ extras: { ...s.extras, [id]: { ...s.extras[id], got: on ? todayIs() : null } } })),
+  dropExtra: (id: string) =>
+    update((s) => {
+      const { [id]: _gone, ...extras } = s.extras;
+      return { extras };
+    }),
+
   setPantry: (key: string, qty: number) =>
     update((s) => {
       const pantry = { ...s.pantry, [key]: { qty: Math.max(0, qty), on: todayIs() } };

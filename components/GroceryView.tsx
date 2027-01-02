@@ -6,7 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { AISLES, CATALOG } from "@/lib/library/catalog";
 import { amountText } from "@/lib/library";
 import { addDays, buyText, currentWeek, DAYS, DAYS_LONG, dayText, money, useUps, type GroceryLine, type UseUp } from "@/lib/planner";
-import { actions, useStore, useTrip, useWeekPlan } from "@/lib/store";
+import { actions, extrasNow, useStore, useTrip, useWeekPlan } from "@/lib/store";
+import { CloseIcon } from "./Icons";
 import { ShopDay, usePlanAhead, WeekPicker } from "./WeekPicker";
 
 const KEEPS = ["left to use up", "left for next week", "left to freeze"];
@@ -94,6 +95,27 @@ function firstOpenDay(week: string): number {
   return DAYS.filter((_, d) => addDays(week, d) < today).length;
 }
 
+/** Puts anything on the list, whether or not a recipe needs it. */
+function AddExtra() {
+  const [text, setText] = useState("");
+  const add = (costco: boolean) => {
+    if (!text.trim()) return;
+    actions.addExtra(text.trim(), costco);
+    setText("");
+  };
+  return (
+    <form className="add-extra" onSubmit={(e) => e.preventDefault()}>
+      <input type="text" className="search" maxLength={80} aria-label="Add something to the list" placeholder="Add something to the list" value={text} onChange={(e) => setText(e.target.value)} />
+      {text.trim() && (
+        <div className="row">
+          <button type="button" className="btn" onClick={() => add(true)}>Add to Costco</button>
+          <button type="button" className="btn" onClick={() => add(false)}>Add to usual stores</button>
+        </div>
+      )}
+    </form>
+  );
+}
+
 export default function GroceryView() {
   const params = useSearchParams();
   const asked = params.get("week");
@@ -151,8 +173,10 @@ export default function GroceryView() {
 
   const got = (key: string) => plan.checked.includes(key) || !!trip?.next?.checked.includes(key);
   const tick = (key: string) => (trip ? actions.toggleTrip(week, key, !got(key)) : actions.toggleChecked(week, key));
-  const items = g.lines.length + g.other.length;
-  const left = g.lines.filter((l) => !got(l.item.key)).length + g.other.filter((o) => !got(o.id)).length;
+  const items = g.lines.length + g.other.length + (s && week === currentWeek() ? extrasNow(s).length : 0);
+  const extras = s && week === currentWeek() ? extrasNow(s) : [];
+  const priced = (xs: typeof extras) => xs.reduce((t, x) => t + (x.price ?? 0), 0);
+  const left = extras.filter((x) => !x.got).length + g.lines.filter((l) => !got(l.item.key)).length + g.other.filter((o) => !got(o.id)).length;
 
   return (
     <main className="page">
@@ -165,19 +189,39 @@ export default function GroceryView() {
         </section>
       )}
       <section className="tally">
-        <p><strong className="num">{money(g.total)}</strong> {trip ? "for this shop" : "this week"}. {left === 0 ? "Everything's in the cart." : `${left} of ${items} things to get.`} Prices are from store listings and what you&apos;ve said you pay. Ones marked &quot;about&quot; are guesses.</p>
+        <p><strong className="num">{money(g.total + priced(extras))}</strong> {trip ? "for this shop" : "this week"}. {left === 0 ? "Everything's in the cart." : `${left} of ${items} things to get.`} Prices are from store listings and what you&apos;ve said you pay. Ones marked &quot;about&quot; are guesses.</p>
       </section>
+
+      {week === currentWeek() && <AddExtra />}
 
       {([true, false] as const).map((bulk) => {
         const here = g.lines.filter((l) => l.item.bulk === bulk);
-        if (!here.length) return null;
+        const own = extras.filter((x) => x.costco === bulk);
+        if (!here.length && !own.length) return null;
         return (
           <div key={String(bulk)} className="store">
             <h2>{bulk ? "Costco" : "Your usual stores"}</h2>
             <p className="quiet">
-              <span className="num">{money(here.reduce((s, l) => s + l.cost, 0))}</span>
+              <span className="num">{money(here.reduce((s, l) => s + l.cost, 0) + priced(own))}</span>
               {bulk ? ". Tick what you buy, and the app uses it up in later weeks before you buy more." : " at Trader Joe\u2019s, Sprouts or Whole Foods."}
             </p>
+      {own.length > 0 && (
+        <section className="aisle">
+          <h3>You added</h3>
+          <ul>
+            {own.map((x) => (
+              <li key={x.id} className={`own ${x.got ? "got" : ""}`}>
+                <label>
+                  <input type="checkbox" checked={!!x.got} onChange={() => actions.tickExtra(x.id, !x.got)} />
+                  <span className="g-name"><strong>{x.text}</strong></span>
+                  <span className="num">{x.price ? money(x.price) : "No price"}</span>
+                </label>
+                <button className="icon-btn" aria-label={`Remove ${x.text}`} title="Remove" onClick={() => actions.dropExtra(x.id)}><CloseIcon size={15} /></button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {AISLES.map(({ key, label }) => {
         const lines = here.filter((l) => l.item.aisle === key);
         if (!lines.length) return null;
