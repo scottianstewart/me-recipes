@@ -403,6 +403,9 @@ p.use-rest .link { display: inline; min-height: 0; padding: 0.5rem 0; }
 .makes a:hover { text-decoration: underline; }
 .makes p { margin: 0.25rem 0 0; }
 .makes select { display: block; width: 100%; max-width: 24rem; text-overflow: ellipsis; min-height: 2.75rem; margin-top: 0.5rem; padding: 0 0.625rem; border: 1px solid var(--ink-2); border-radius: 2px; background: var(--paper); color: var(--ink); font-size: 1rem; }
+.kitchen section > h3 { margin: 1.5rem 0 0.5rem; font: 500 1.25rem/1.2 var(--serif); }
+.kitchen h3 small { margin-left: 0.5rem; font: 400 0.9375rem var(--sans); color: var(--ink-2); }
+.kitchen h1 + section > h2 { margin-top: 1rem; }
 .kitchen h2 { margin-top: 2.25rem; font: 500 1.625rem/1.2 var(--serif); }
 
 .house, .trip { margin-top: 1.25rem; padding: 1rem 1.125rem 1.125rem; background: var(--shade); }

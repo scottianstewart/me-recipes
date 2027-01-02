@@ -331,13 +331,13 @@ export function stockOn(plan: WeekPlan | null, g: Groceries | null, carried: Amo
 
 export interface FromKitchen { meal: Meal; uses: string[]; missing: { name: string; cost: number }[]; cost: number }
 
-/** Dinners and lunches you could make now, with at most two things to buy. */
+/** Everything you could make now, with at most two things to buy. */
 export function fromKitchen(meals: Map<string, Meal>, verdicts: Verdicts, stock: Amounts, people: number): FromKitchen[] {
   const found: (FromKitchen & { worth: number })[] = [];
   for (const meal of meals.values()) {
-    if (verdicts[meal.id] === "skip" || meal.tags.includes("breakfast") || meal.tags.includes("kid-lunch")) continue;
+    if (verdicts[meal.id] === "skip") continue;
     const need: Amounts = {};
-    addMeal(need, meal, Math.max(people, meal.batch ?? 1));
+    addMeal(need, meal, Math.max(meal.tags.includes("kid-lunch") ? HOUSEHOLD.kids : people, meal.batch ?? 1));
     const missing = meal.lines.flatMap((l) => (l.key || !l.raw ? [] : [{ name: l.raw.item, cost: 0 }]));
     const uses: string[] = [];
     let worth = 0;

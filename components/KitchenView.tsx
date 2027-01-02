@@ -4,14 +4,21 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AISLES, CATALOG } from "@/lib/library/catalog";
 import {
-  addDays, currentWeek, DAYS_LONG, dayText, todayIs, daysGone, fromKitchen, homePeople, HOUSEHOLD, list, money, stockOn, type FromKitchen, type Slot,
+  addDays, breakfastFor, currentWeek, DAYS_LONG, dayText, todayIs, daysGone, fromKitchen, homePeople, HOUSEHOLD, kidLunch, kidsNeedLunch, list, money, stockOn, type FromKitchen, type Slot, type WeekPlan,
 } from "@/lib/planner";
-import { actions, useStore, useWeekPlan, type Swapped } from "@/lib/store";
+import { actions, useStore, useTrip, useWeekPlan, type Swapped } from "@/lib/store";
 import { CloseIcon } from "./Icons";
 
 const cap = (text: string) => text[0].toUpperCase() + text.slice(1);
 const round = (n: number) => Math.round(n * 10) / 10;
-const slotOf = (m: FromKitchen["meal"]): Slot => (m.tags.includes("lunch") ? "lunch" : "dinner");
+const slotOf = (m: FromKitchen["meal"]): Slot =>
+  m.tags.includes("breakfast") ? "breakfast" : m.tags.includes("kid-lunch") ? "kids" : m.tags.includes("lunch") ? "lunch" : "dinner";
+const KINDS: { slot: Slot; label: string; one: string }[] = [
+  { slot: "dinner", label: "Dinner", one: "dinner" },
+  { slot: "lunch", label: "Lunch", one: "lunch" },
+  { slot: "breakfast", label: "Breakfast", one: "breakfast" },
+  { slot: "kids", label: "Kids\u2019 lunch", one: "kids\u2019 lunch" },
+];
 
 /** How much there is, saved when you leave the box so half-typed numbers don't count. */
 function Amount({ id, qty }: { id: string; qty: number }) {
@@ -40,12 +47,20 @@ export default function KitchenView() {
   const s = useStore();
   const w = useWeekPlan(week);
   const [typed, setTyped] = useState("");
+  const trip = useTrip(week);
   const [all, setAll] = useState(false);
+  const [kind, setKind] = useState<Slot | null>(null);
   const [until, setUntil] = useState("");
-  const [added, setAdded] = useState<(Swapped & { id: string; text: string }) | null>(null);
+  const [added, setAdded] = useState<(Swapped & { id: string; week: string; text: string }) | null>(null);
   const today = daysGone(week) - 1;
 
-  const stock = useMemo(() => (w ? stockOn(w.plan, w.groceries, w.carried, today) : {}), [w, today]);
+  const stock = useMemo(() => {
+    if (!w) return {};
+    // A shop that covers two weeks also brought home food that only next week uses.
+    const ticked = w.plan && trip ? [...new Set([...w.plan.checked, ...(trip.next?.checked ?? [])])] : [];
+    if (w.plan && trip && (today >= trip.from || ticked.length)) return stockOn({ ...w.plan, checked: ticked }, trip.groceries, trip.stock, today);
+    return stockOn(w.plan, w.groceries, w.carried, today);
+  }, [w, trip, today]);
   const people = w?.plan ? homePeople(w.plan, today) : HOUSEHOLD.adults;
   const ideas = useMemo(() => (w && s ? fromKitchen(s.meals, w.verdicts, stock, people) : []), [w, s, stock, people]);
 
@@ -59,7 +74,17 @@ export default function KitchenView() {
 
   const idea = ({ meal, uses, missing, cost }: FromKitchen) => {
     const slot = slotOf(meal);
-    const on = plan?.nights.findIndex((n) => n.meals.includes(meal.id)) ?? -1;
+    const one = KINDS.find((k) => k.slot === slot)!.one;
+    /** What's on the plan for this meal on a day. */
+    const now = (p: WeekPlan, d: number): string[] => {
+      const lunch = p.lunches?.[d];
+      if (slot === "dinner") return p.nights[d].meals;
+      if (slot === "lunch") return lunch && !lunch.left ? [lunch.meal] : [];
+      return [slot === "breakfast" ? breakfastFor(p, d, w.meals, w.verdicts) : kidLunch(p, d, w.meals, w.verdicts)].flatMap((x) => x ?? []);
+    };
+    const days = [...(plan ? [{ p: plan, of: week, from: today }] : []), ...(trip?.next ? [{ p: trip.next, of: addDays(week, 7), from: 0 }] : [])]
+      .flatMap(({ p, of, from }) => p.nights.flatMap((n, d) => (d < from ? [] : [{ p, of, d, n, name: of === week ? (d === today ? "Today" : DAYS_LONG[d]) : `Next ${DAYS_LONG[d]}` }])));
+    const on = days.find(({ p, d }) => now(p, d).includes(meal.id));
     return (
       <li key={meal.id}>
         <Link href={`/recipes/${meal.id}?for=${people}`}>{meal.title}</Link>
@@ -68,24 +93,23 @@ export default function KitchenView() {
           {missing.length > 0 && ` Buy ${list(missing.map((m) => m.name))}${cost ? `, about ${money(cost)}` : ""}.`}
         </p>
         {added?.id === meal.id ? (
-          <p role="status">{added.text} <button className="link" onClick={() => { actions.undoSwap(week, added.before); setAdded(null); }}>Undo</button></p>
-        ) : on >= 0 ? (
-          <p className="quiet">On the plan for {DAYS_LONG[on]}.</p>
+          <p role="status">{added.text} <button className="link" onClick={() => { actions.undoSwap(added.week, added.before); setAdded(null); }}>Undo</button></p>
+        ) : on ? (
+          <p className="quiet">On the plan for {on.name === "Today" ? "today" : on.name === `Next ${DAYS_LONG[on.d]}` ? `next ${DAYS_LONG[on.d]}` : on.name}.</p>
         ) : plan && (
           <select
             aria-label={`Put ${meal.title} on the plan`} value=""
             onChange={(e) => {
-              const day = Number(e.target.value);
-              const done = actions.swapMeal(week, slot, day, [meal.id]);
-              setAdded({ ...done, id: meal.id, text: `On for ${DAYS_LONG[day]} ${slot}.${done.moved.length ? " Some other meals changed to fit." : ""}` });
+              const { of, d, name } = days[Number(e.target.value)];
+              const done = actions.swapMeal(of, slot, d, [meal.id]);
+              setAdded({ ...done, id: meal.id, week: of, text: `${name}\u2019s ${one} is set.${done.moved.length ? " Some other meals changed to fit." : ""}` });
             }}
           >
-            <option value="" disabled>Add to a {slot}</option>
-            {plan.nights.map((n, day) => {
-              if (day < today || (slot === "dinner" && n.have)) return null;
-              const lunch = plan.lunches?.[day];
-              const now = slot === "dinner" ? n.meals.map((id) => w.meals.get(id)?.title).join(" + ") : lunch?.left ? "Leftovers" : lunch ? w.meals.get(lunch.meal)?.title : "";
-              return <option key={day} value={day}>{day === today ? "Today" : DAYS_LONG[day]}{now ? `, instead of ${now}` : ""}</option>;
+            <option value="" disabled>Add to a {one}</option>
+            {days.map(({ p, d, n, name }, i) => {
+              if ((slot === "dinner" && (n.have || n.who === "out")) || (slot === "kids" && !kidsNeedLunch(p, d))) return null;
+              const was = slot === "lunch" && p.lunches?.[d]?.left ? "leftovers" : now(p, d).map((id) => w.meals.get(id)?.title).join(" + ");
+              return <option key={i} value={i}>{name}{was ? `, instead of ${was}` : ""}</option>;
             })}
           </select>
         )}
@@ -93,14 +117,34 @@ export default function KitchenView() {
     );
   };
 
-  const ready = ideas.filter((x) => !x.missing.length);
-  const nearly = ideas.filter((x) => x.missing.length);
+  const wanted = ideas.filter((x) => !kind || slotOf(x.meal) === kind);
+  const ready = wanted.filter((x) => !x.missing.length);
+  const nearly = wanted.filter((x) => x.missing.length);
   const shown = all ? nearly : nearly.slice(0, 6);
 
   return (
     <main className="page kitchen">
       <h1 className="title">Kitchen</h1>
-      <p className="quiet">Meals for {people} from what you have. Oils, spices and sauces like soy are assumed.</p>
+      <section>
+        <h2>What you can make</h2>
+        <p className="quiet">For {people}, from everything you have at home. Oils, spices and sauces like soy are assumed.</p>
+        <div className="shortcuts" role="group" aria-label="Kind of meal">
+          <button aria-pressed={!kind} onClick={() => { setKind(null); setAll(false); }}>All</button>
+          {KINDS.filter((k) => ideas.some((x) => slotOf(x.meal) === k.slot)).map((k) => (
+            <button key={k.slot} aria-pressed={kind === k.slot} onClick={() => { setKind(k.slot); setAll(false); }}>{k.label}</button>
+          ))}
+        </div>
+        <h3>You have everything{ready.length > 0 && <small className="num">{ready.length}</small>}</h3>
+        {ready.length ? <ul className="makes">{ready.map(idea)}</ul> : <p className="quiet">Nothing right now. Add what you have below.</p>}
+
+        {nearly.length > 0 && (
+          <>
+            <h3>One or two things missing<small className="num">{nearly.length}</small></h3>
+            <ul className="makes">{shown.map(idea)}</ul>
+            {nearly.length > shown.length && <button className="link" onClick={() => setAll(true)}>Show {nearly.length - shown.length} more</button>}
+          </>
+        )}
+      </section>
 
       {plan && (
         <section className="house">
@@ -121,17 +165,6 @@ export default function KitchenView() {
             </form>
           )}
         </section>
-      )}
-
-      <h2>Nothing to buy</h2>
-      {ready.length ? <ul className="makes">{ready.map(idea)}</ul> : <p className="quiet">Nothing right now. Add what you have below.</p>}
-
-      {nearly.length > 0 && (
-        <>
-          <h2>One or two things to buy</h2>
-          <ul className="makes">{shown.map(idea)}</ul>
-          {nearly.length > shown.length && <button className="link" onClick={() => setAll(true)}>Show {nearly.length - shown.length} more</button>}
-        </>
       )}
 
       <section className="stock">

@@ -553,10 +553,11 @@ export const actions = {
     update((s) => {
       const pantry = { ...s.pantry, [key]: { qty: Math.max(0, qty), on: todayIs() } };
       const week = currentWeek();
-      const plan = s.plans[week];
       // The count includes anything bought this week, so its tick would count it twice.
-      if (!plan?.checked.includes(key)) return { pantry };
-      return { pantry, plans: { ...s.plans, [week]: { ...plan, checked: plan.checked.filter((k) => k !== key) } } };
+      const plans = { ...s.plans };
+      for (const w of shopDay(s, week) ? [week, addDays(week, 7)] : [week])
+        if (plans[w]?.checked.includes(key)) plans[w] = { ...plans[w], checked: plans[w].checked.filter((k) => k !== key) };
+      return { pantry, plans };
     }),
 
   toggleChecked: (week: string, key: string) =>
@@ -601,6 +602,8 @@ export interface Trip {
   /** Nothing bought until then. */
   house: boolean;
   groceries: Groceries;
+  /** What was at home before it. */
+  stock: Record<string, number>;
   next: WeekPlan | null;
 }
 
@@ -625,7 +628,7 @@ export function useTrip(week: string): Trip | null {
     const stock = stockOn(before, buildGroceries(before, meals, carried, verdicts), carried, from);
     const next = (ahead && s.plans[addDays(week, 7)]) || null;
     return {
-      on, from, ahead, next, last: addDays(week, next ? 13 : 6), house: !!s.house && s.house.until > todayIs(),
+      on, from, ahead, next, stock, last: addDays(week, next ? 13 : 6), house: !!s.house && s.house.until > todayIs(),
       groceries: buildGroceries(plan, meals, stock, verdicts, { from, next: next ?? undefined }),
     };
   }, [s, week]);

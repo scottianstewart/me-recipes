@@ -413,6 +413,8 @@ export default function WeekView() {
 
           <p className="quiet">Swap a meal and the other dinners and lunches change to share its ingredients. Locked ones stay put, and anything you pick gets locked.</p>
 
+          <p><Link className="link" href="/kitchen">See what you can make from what you have</Link></p>
+
           {first > 0 && (
             <button className="link" aria-expanded={earlier} onClick={() => setEarlier(!earlier)}>
               {earlier ? "Hide the days before" : `Show ${first === 1 ? "Monday" : `Monday to ${DAYS_LONG[first - 1]}`}`}
